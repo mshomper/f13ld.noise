@@ -87,3 +87,64 @@ With `smoothing` ≠ 0 a second note follows: "Smoothing was removed in v0.12; i
 | `verify-{desktop,phone}-nowebgl.png` | No WebGL fallback |
 | `verify-render-{int04,int085,rest}-{simplex-0.15,simplex-0.03,fbm-0.05}.png` | Interactive (scale 0.4 / 0.85) vs rest frames, thin walls |
 | `verify-render-curl-{preview,full}.png` | Curl preview bake vs exact bake |
+
+## Re-verify after the defect fixes (4ecbd45)
+
+Branch `ui-refresh` at `4ecbd45` (round-3 kit re-vendor + D1–D4 fixes), against `main` (`b9fdd74`), stage 5 (`dc526ab`) and the first-verify build (`a15d99b`). 2026-11-25, same rig (headless Chrome, swiftshader, DPR 1). No application code changed.
+
+**Verdict: not ready for Matt's click test yet.** D1, D2 and D4 are fixed, and so is the slider-row (i) part of D3. But the new 44 px sheet-handle hit area now takes taps from the phone controls just above the sheet (R1). One CSS fix, then a short re-check.
+
+### Original defects
+
+| # | Status | Evidence |
+|---|---|---|
+| D1 help "show" on hidden controls | **Fixed** | Default state (simplex, sheet): 11 hidden-by-type cards each show "This control shows for …". **0 section flashes**, desktop + phone. Half-width is hidden only in half-solid, so it was not in the hidden set here |
+| D2 Recipe menu closes itself | **Fixed** | 12 fresh loads at 390 / 430 / 700 / 1440, menu tapped as soon as it mounted (2.0–4.8 s on the busy machine, so not 0.5 s). It stayed open 5 s on **12 / 12**. In 6 of them the queue item changed (Queue → Queue (offline)) while the menu was open. Deterministic check: remove `#f13ldq-fallback` with the menu open → still open (desktop + phone) |
+| D3 targets | **Partly fixed** | Slider-row (i): 0 under 44 effective on desktop and with the sheet full (was 31×20). View reset 66×50 effective; sheet handle 44 tall. **But** see R1 and R2 |
+| D4 result subscripts | **Fixed** | 11 px at 390 / 700 / 1024 / 1440; metric cards still 58 px tall |
+
+### Flip flag in the fixer's round-trip (16 / 20)
+
+**It is a harness artefact, not a regression.** The fixer's script (`noise-r3-d.js` / `-f.js`) calls the native `flipBtn.click()` *after* choosing sheet or solid. The first verify only flipped when `topoMode==='half'`. `onFlipHalf()` has no topology guard, so the hidden button sets `halfInvert = true` in sheet or solid mode. The export then says `"mode":"shell"` or `"solid"` with `"half_invert":true`. Import keeps `half_invert` only for half-solid (`P.halfInvert = mode==='half' && g.half_invert===true`), so the round-trip gives `false`. That one key is the whole difference. Checked the same steps on all three builds:
+
+| Step | `main` | `dc526ab` | `4ecbd45` |
+|---|---|---|---|
+| Sheet or solid, then hidden `flipBtn.click()` | export `half_invert:true` | `true`, round-trip → `false` | `true`, round-trip → `false` |
+| Half-solid, tap flip (visible control) | `true` | `true`, round-trip equal | `true`, round-trip equal |
+| … then tap Sheet | `false` (reset) | `false`, widget off | `false`, widget off |
+| … then back to Half-solid | `false` | `false` | `false` |
+| Flip control shown outside half-solid | no | no | no |
+
+`onTopologyToggle` / `onFlipHalf` are the same code in all three. Only the glyph sync changed to `syncFlip`. A user cannot reach the flipped-outside-half state: the row is `display:none` and the widget follows `aria-checked`. Recipe round-trip with flip driven by real taps: **64 / 64** (below).
+
+### Checklist
+
+| Item | Result | Counts |
+|---|---|---|
+| Recipe round-trip | PASS | **64 / 64** random states, 10 types (6–7 each). Widgets drive every setting; topology and flip are real mouse taps. Modes: half + flip 10, half after flip on → off 8, half 10, sheet after flip-on-then-leave 9, solid after flip-on-then-leave 10, sheet 8, solid 9. 0 warnings; E_s / ν / grid restored 64 / 64; widgets match the natives after import 64 / 64 |
+| Export identical to `main` | PASS | **10 / 10** (8 states incl. half + flip, mid-drag, homogenized 32³). Edit after a run: only the decided `homogenization` drop |
+| Page errors | PASS | 0 in every run (4 widths, help, menu ×12, perf, shots, flip, round-trip) |
+| Help "show" | PARTIAL | 24 cards, no duplicate buttons. Desktop: 25 land (13 default + 12 in a state that shows them) + 11 notes, 0 fails. Phone: 24 land + 11 notes, **1 fail: clip** (D5, still open: the sheet opens full over the clip radio, and the flash lands under it) |
+| Targets ≥ 44 (effective hit area) | **FAIL** | See R1, R2 |
+| Text < 11 px | PASS | 0 over 408 probes (4 widths × 5 types × 5 section states × top / bottom × peek / full, plus after a run and with the Recipe menu open) |
+| Horizontal scroll 390 / 700 / 1024 / 1440 | PASS | 0 px over the same 408 probes |
+| Compiles per drag | PASS | 0 on 4 sliders × 30 real pointer moves (frequency, seed, center, half-width), desktop + phone |
+| Idle | PASS | 1 s idle: 0 draws, 0 glyph draws, 0 rAF (before and after the orbit / auto-rotate) |
+| Frame callbacks double-scheduled | PASS | rAF wrapped to count a callback scheduled while the same one is still pending: **0** over 5 s orbit (214 / 290 rAF at 1440 / 390) and 5 s auto-rotate (104 / 219 rAF, 103 / 215 interactive draws, about one draw per rAF). Also 0 during the drags |
+| `tests/gpu-parity.js` | PASS | file URL, low (96³): "PASS — the GPU preview bakes the same field the CPU exports" |
+| Parity markers, SHADE / VIEW | PASS | 5 markers once each; SHADE + VIEW md5 `3a445ed8b8ca` in noise (branch + `main`), tpms, grain, beam, wave, foam. `DeterministicNoise` and `noiseGLSL` byte-identical to `main` |
+
+### New defects
+
+| # | Sev | Defect | Repro |
+|---|---|---|---|
+| R1 | M | **The sheet handle's 44 px hit area (`#sheetHandle::after{top:-22px}`) takes taps from the controls above the sheet.** Peek, 390 and 700: the clip X / Y / Z radios and the clip (i) drop to **31–32 px** tall effective (they were 41–42 at `a15d99b`). The bottom 13 px go to the handle, so a tap there moves the sheet. Full, 390: the View button's centre hits the handle. A tap on "View" collapses the sheet to peek and the menu does not open (`a15d99b`: the menu opened). At 700 full, View is 28 px tall effective (was 38). This is the "clip (i) ~43×30" the fixer noted | 390×844, peek: `elementFromPoint` 4 px above the bottom edge of the clip X radio → `#sheetHandle`. Set the sheet to full, tap View: the sheet drops to peek |
+| R2 | L | (i) `z-index:3` with a 46 px box now covers neighbours. The grid dropdown is **35 px** tall effective (the grid (i) box covers its top 9 px) at all 4 widths. Clip X is 39 px wide (the clip (i) box covers its left 5 px). The distance (i) is 44×43 | Analyze, grid dropdown: `elementFromPoint` 20 px above its centre → `.f13h-i` |
+| R3 | L (old) | Phone, sheet full: the view menu opens under the sheet, so its toggles are not reachable. Same at `a15d99b` and at 700 | 700×900, sheet full, View → `elementFromPoint` on the first toggle hits `.sec` |
+| D5 | L (open) | Phone help "show" for clip: the flash lands under the full sheet | 390, help → clip → show |
+
+D6–D10 from the first verify were not re-measured. The code paths they touch did not change.
+
+### Screenshots (`docs/ui-audit/reverify-*.png`, read)
+
+`reverify-{desktop,phone}-{field,volume,volume-half-flip,cell,analyze}.png` (fbm, analyze after a 32³ run), `reverify-phone-peek.png`, `reverify-{desktop,phone}-recipe-menu.png` (opened on first availability, fresh load), `reverify-{desktop,phone}-recipe-menu-settled.png`, `reverify-{desktop,phone}-help-note-octaves.png` (hidden-control note). In `reverify-phone-analyze.png` the run button is caught mid-animation: the accent pill fades over about 3 s. `a15d99b` does the same.
