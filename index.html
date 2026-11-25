@@ -178,7 +178,7 @@ select option{background:var(--card);color:var(--ink)}
 /* help system (engine untouched): bigger hit areas and type ≥ 11px, tool-side */
 .f13ld-header .f13h-trigger{position:relative;width:32px;height:32px;font-size:15px;border:1px solid var(--hair-strong);color:var(--ink-dim)}
 .f13ld-header .f13h-trigger::after{content:'';position:absolute;inset:-7px}
-body .f13h-i{position:relative;z-index:3;width:18px;height:18px;font-size:11px;border-width:1px}
+body .f13h-i{position:relative;width:18px;height:18px;font-size:11px;border-width:1px}
 body .f13h-i::after{content:'';position:absolute;inset:-14px}
 body .f13h-head h2 span,body .f13h-range,body .f13h-section-t,body .f13h-tut{font-size:11px}
 body .f13h-tag{font-size:11px;width:44px;letter-spacing:0.04em}
@@ -190,7 +190,6 @@ body .f13h-close::before{content:'';width:16px;height:16px;background:currentCol
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M3.5 3.5l9 9M12.5 3.5l-9 9'/%3E%3C/svg%3E") center/16px 16px no-repeat;
           mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M3.5 3.5l9 9M12.5 3.5l-9 9'/%3E%3C/svg%3E") center/16px 16px no-repeat}
 body .f13h-drawer{top:var(--hdr-h);max-height:calc(100dvh - var(--hdr-h) - 16px)}
-.f13h-drawer .f13h-card-h .f13w-show{margin-left:auto}
 
 /* Phones (header): brand + help/version/icon on the top row; Queue, Mesh and Lab share
    one row underneath (the ::after is a zero-height line break between them). */
@@ -216,9 +215,10 @@ body .f13h-drawer{top:var(--hdr-h);max-height:calc(100dvh - var(--hdr-h) - 16px)
     box-shadow:0 -1px 0 var(--hair-strong),0 -12px 32px oklch(0 0 0 / 0.35);transition:height .26s var(--ease)}
   #ctrlPane.dragging{transition:none}
   #sectionsRail{display:none}
-  #sheetHandle{display:flex;flex:0 0 22px;align-items:center;justify-content:center;position:relative;touch-action:none;cursor:grab;background:none;border:0;width:100%}
+  /* the handle is a real 44 px box INSIDE the sheet (no ::after reaching up): nothing above it (viewer overlays, the view button)
+     loses a pixel, and nothing below it is covered. The bar sits near the top edge as before. */
+  #sheetHandle{display:flex;flex:0 0 44px;align-items:flex-start;justify-content:center;padding-top:9px;position:relative;touch-action:none;cursor:grab;background:none;border:0;width:100%}
   #sheetHandle::before{content:'';width:36px;height:4px;border-radius:2px;background:var(--hair-strong)}
-  #sheetHandle::after{content:'';position:absolute;left:0;right:0;top:-22px;bottom:0}   /* 44 px hit area: the 22 px bar plus 22 px above it */
   #ctrlScroll{flex:1 1 auto;padding:0 16px}
   .sec{padding:6px 0 20px}
   #sectionsBar{display:block;flex:0 0 auto;border-top:1px solid var(--hair);padding-bottom:env(safe-area-inset-bottom);background:var(--panel)}
@@ -287,13 +287,7 @@ body .f13h-drawer{top:var(--hdr-h);max-height:calc(100dvh - var(--hdr-h) - 16px)
 #exportBtn{width:100%;margin-top:12px}
 #exportBtn.has-homog{border-color:var(--accent-line);color:var(--accent)}
 #exportBtn.done{border-color:var(--accent);color:var(--accent)}
-
-/* ── help: "show" jumps from a drawer card to its control ── */
-.f13w-show{position:relative;margin-left:auto;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:1px solid var(--hair-strong);border-radius:999px;background:none;color:var(--ink-dim);font:500 11px var(--lq-font);cursor:pointer}
-.f13w-show::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,44px);height:44px;transform:translate(-50%,-50%)}
-.f13w-show:hover{color:var(--accent);border-color:var(--accent-line)}
-.f13w-flash{border-radius:12px;animation:f13wFlash 1.4s var(--ease)}
-@keyframes f13wFlash{0%,60%{box-shadow:0 0 0 2px var(--accent-line),0 0 0 6px var(--accent-soft)}100%{box-shadow:0 0 0 0 transparent}}
+/* help "show" button and flash: in #f13ui-style (kit) */
 </style>
 </head>
 <body>
@@ -574,7 +568,7 @@ body .f13h-drawer{top:var(--hdr-h);max-height:calc(100dvh - var(--hdr-h) - 16px)
 </div>
 </div>
 
-<script id="liquid-ui">/* liquid-ui (mshomper/liquid-ui @ 3c6f581) — core + widgets bundle. Do not edit here; edit the kit and rebuild. */
+<script id="liquid-ui">/* liquid-ui (mshomper/liquid-ui @ d9980c5) — core + widgets bundle. Do not edit here; edit the kit and rebuild. */
 /* ============================================================================
    Liquid UI core — SDF-shaded "liquid" controls for the web.
    One shared WebGL context renders every component into its own 2D canvas.
@@ -3037,7 +3031,7 @@ Liquid.ui = Liquid.ui || {}; Liquid.uiDemo = Liquid.uiDemo || [];
 .lq-sl-val{ position:relative; flex:none; pointer-events:auto; background:none; border:0; margin:0; padding:0 2px; border-radius:5px;
   font:inherit; font-family:${MONO}; font-size:13px; line-height:18px; font-variant-numeric:tabular-nums; color:${INK};
   cursor:text; white-space:nowrap; transition:color 140ms ease-out; }
-.lq-sl-val::before{ content:''; position:absolute; right:-8px; width:max(calc(100% + 22px), 52px); top:-4px; bottom:-22px; }   /* hit area >= 44 x 44 even for 1-char values (the value sits at the host's right edge, which clips the 8 px; it grows leftwards) */
+.lq-sl-val::before{ content:''; position:absolute; right:-8px; width:max(calc(100% + 22px), 52px); top:-4px; bottom:-7px; }   /* hit area 44 wide even for 1-char values, 29 tall: it stops above the track bar so it never covers the thumb (the value sits at the host's right edge, which clips the 8 px; it grows leftwards) */
 .lq-sl-val:focus-visible{ outline:none; box-shadow:0 0 0 2px oklch(var(--al) var(--ac) var(--ah) / .45); }
 .lq-sl-unit{ margin-left:.35em; color:${DIM}; }
 .lq-sl.grab .lq-sl-num{ color:${ACC}; }
@@ -5511,6 +5505,7 @@ if(window.ResizeObserver)new ResizeObserver(requestRender).observe(document.getE
      F13UI.sections / active / isPhone() / showSection(id) / scrollToSection(id) (alias)
      F13UI.sectionOf(el) / setSheet('peek'|'full')
      F13UI.onSectionChange(id)  set by f13ui-wire.js
+   Run it after the markup exists (end of body, or in the app script after the DOM is built).
    ========================================================================== */
 (function(){
   const UI=window.F13UI=window.F13UI||{};
@@ -5525,7 +5520,8 @@ if(window.ResizeObserver)new ResizeObserver(requestRender).observe(document.getE
   function setActive(id){
     if(!SECS.includes(id)||id===UI.active)return;
     UI.active=id;
-    try{window.dispatchEvent(new Event('f13ui-section'));}catch(e){}   // open dropdown / Recipe overlays close with the section
+    // open dropdown / Recipe overlays are fixed-position and would outlive the section they were opened from
+    try{window.dispatchEvent(new Event('f13ui-section'));}catch(e){}
     document.querySelectorAll('.sb-fallback [data-section]').forEach(b=>b.classList.toggle('on',b.dataset.section===id));
     if(UI.onSectionChange)try{UI.onSectionChange(id);}catch(e){console.error(e);}
   }
@@ -5568,6 +5564,11 @@ if(window.ResizeObserver)new ResizeObserver(requestRender).observe(document.getE
     if(!animate)requestAnimationFrame(()=>pane.classList.remove('dragging'));
   }
   UI.setSheet=s=>{if(s==='peek'||s==='full')setSheet(s,true);};
+  // viewer overlays (clip, view menu) lie under a full sheet: anything that targets the viewer collapses it to peek first
+  UI.peekForViewer=()=>{if(mq.matches&&sheetState==='full')setSheet('peek',true);};
+  UI.sheetState=()=>sheetState;
+  // the shared view menu (F13LD-VIEW) is not edited: opening it from the button also brings the viewer into view
+  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#cw .f13v>button'))UI.peekForViewer();},true);
   let dragY=null,startH=0,lastY=0,lastT=0,vel=0,moved=false;
   handle.addEventListener('pointerdown',e=>{
     if(!mq.matches)return;
@@ -5597,7 +5598,7 @@ if(window.ResizeObserver)new ResizeObserver(requestRender).observe(document.getE
     applySections();
     if(mq.matches)setSheet(sheetState,false);
     else pane.style.removeProperty('--sheet-h');
-    if(typeof requestRender==='function')requestRender();   // the viewer's redraw request
+    if(typeof requestRender==='function')requestRender();   // PER-TOOL: the viewer's redraw request
   }
   mq.addEventListener?mq.addEventListener('change',applyLayout):mq.addListener(applyLayout);
   window.addEventListener('resize',()=>{if(mq.matches)setSheet(sheetState,false);});
@@ -5647,7 +5648,11 @@ html.f13w .sl>.row-extra{margin-top:2px}
    (31x20 measured). overflow:clip keeps the ellipsis, and overflow-clip-margin lets the hit box reach past the label */
 .f13w-lab>label{overflow:clip;overflow-clip-margin:16px}
 .f13w-lab .f13h-i{position:relative;flex:none}
-.f13w-lab .f13h-i::after{content:'';position:absolute;inset:-14px}   /* 18 + 28 = 46 square, above the track's own hit box (z-index on the (i)) */
+/* (i) hit boxes never cover a neighbour (round 4). 44 px only where free space allows, else shrunk toward the glyph:
+   slider head: 46 wide; 5 px above (the row above's track hit box ends there) and 5 below (stops above the track's bar at 626 of 628), so 28 tall
+   label beside a control (dropdown, segmented, clip radio): the 8 px flex gap to the control is the right limit, the label side on the left is free: 44 x 44 */
+.f13w-lab .f13h-i::after{content:'';position:absolute;inset:-5px -14px -5px -14px}
+.sc-group>label .f13h-i::after,.sc-group>.f13h-i::after,.clip-lbl .f13h-i::after{inset:-13px -8px -13px -18px}
 /* fraction labels (⅛ ¼ …): mono faces lack the glyphs, so use the UI face for those sliders */
 .f13w-frac .lq-sl-num{font-family:var(--lq-font);font-size:15px}
 
@@ -5672,8 +5677,11 @@ html.f13w.f13w-clip #clipOverlay{display:none}
 html.f13w #sectionsBar{border-top:none;padding:0 8px env(safe-area-inset-bottom)}
 
 /* help: "show" jumps from a drawer card to its control */
-.f13w-show{position:relative;margin-left:auto;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:1px solid var(--hair-strong);border-radius:999px;background:none;color:var(--ink-dim);font:500 11px var(--lq-font);cursor:pointer}
-.f13w-show::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,44px);height:44px;transform:translate(-50%,-50%)}
+/* a real 44 px tall box (negative block margins keep the card header's height); the pill is drawn by ::before at 24 px, so no hit area reaches past the button */
+.f13w-show{position:relative;margin:-10px 0 -10px auto;display:inline-flex;align-items:center;gap:4px;height:44px;min-width:44px;padding:0 8px;border:0;background:none;color:var(--ink-dim);font:500 11px var(--lq-font);cursor:pointer;z-index:1}
+.f13w-show::before{content:'';position:absolute;left:0;right:0;top:10px;bottom:10px;border:1px solid var(--hair-strong);border-radius:999px;transition:color .15s,border-color .15s}
+.f13w-show>*{position:relative}
+.f13w-show:hover::before{border-color:var(--accent-line)}
 .f13w-show:hover{color:var(--accent);border-color:var(--accent-line)}
 .f13w-flash{border-radius:12px;animation:f13wFlash 1.4s var(--ease)}
 @keyframes f13wFlash{0%,60%{box-shadow:0 0 0 2px var(--accent-line),0 0 0 6px var(--accent-soft)}100%{box-shadow:0 0 0 0 transparent}}
@@ -5711,6 +5719,17 @@ html.f13w #flipRow>label{margin-right:auto}
    ========================================================================== */
 (function F13Wire(){
   'use strict';
+  /* F13UI.ready(cb): runs cb(F13UI.w) at once if the wire has mounted, else right after it mounts (also fires the window event
+     'f13ui-ready'). Defined synchronously, so a tool's add-on script placed after the wire script can call it at parse time.
+     Tool extras that mount widgets (extra toggles, buttons) MUST use it: the wire itself waits for the DOM. Not run if the wire cannot mount (no WebGL). */
+  {
+    const U=window.F13UI=window.F13UI||{};
+    if(!U.ready){
+      const q=[];
+      U.ready=function(cb){if(typeof cb!=='function')return;if(U.mounted){try{cb(U.w);}catch(e){console.error(e);}}else q.push(cb);};
+      U.__flushReady=function(){U.mounted=true;q.splice(0).forEach(cb=>{try{cb(U.w);}catch(e){console.error(e);}});try{window.dispatchEvent(new Event('f13ui-ready'));}catch(e){}};
+    }
+  }
   /* Init timing: wait for the DOM (and one task after DOMContentLoaded, so handlers the app registered
      later have run). Tools no longer reorder their code; a view menu built later still gets mounted below. */
   if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',()=>setTimeout(F13Wire,0),{once:true});return;}
@@ -5723,6 +5742,7 @@ html.f13w #flipRow>label{margin-right:auto}
 
   /* ============ PER-TOOL CONFIG ======================================== */
   const CONFIG={
+    // sections: ids must match .sec[data-section]; icons from Liquid.ICONS (add your own below)
     sections:[{id:'field',label:'Field',icon:'surface'},{id:'volume',label:'Volume',icon:'volume'},
               {id:'cell',label:'Cell',icon:'cell'},{id:'analyze',label:'Analyze',icon:'analyze'}],
     analyzeSection:'analyze',
@@ -5814,6 +5834,8 @@ html.f13w #flipRow>label{margin-right:auto}
       }else lab.id=ks.id;
       ks.removeAttribute('id');lab.removeAttribute('for');
       wrap.appendChild(lab);ks.replaceWith(wrap);
+      // help buttons the engine put in the row before we mounted (direct children, after the <label>) would stay hidden with the native row: carry them beside the label
+      [...row.children].forEach(c=>{if(c!==host&&c!==lab&&c.matches('button[class*="f13h-"]'))wrap.appendChild(c);});
     }
     if(hintEl)watch(hintEl,()=>w.setHint(hintOf()));
     // a tool re-ranging the native <input type=range> (setAttribute min/max/step) re-ranges the widget too
@@ -5939,20 +5961,30 @@ html.f13w #flipRow>label{margin-right:auto}
     I.recipe=I.recipe||'<path d="M14 3.5H7.5a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V7z"/><path d="M14 3.5V7h3.5"/><path d="M10 17.5v-6M8 13.3l2-2 2 2"/><path d="M14 11v6.2M12 15.2l2 2 2-2"/>';
     I.open=I.open||'<path d="M12 15.5V4.6M7.2 9.2 12 4.4l4.8 4.8"/><path d="M5 19.5h14"/>';
     const qMain=()=>document.querySelector('.fh-right .f13ldq-main'),qCaret=()=>document.querySelector('.fh-right .f13ldq-caret');
-    const exportBtn=$(R.exportBtn);if(exportBtn)exportBtn.setAttribute('data-native','export');
+    // R.exportBtn: a native button id, or a function returning the active one (tools with modes, e.g. beam
+    // Library / Builder). R.extra: more exports [{id,label,icon,btn,done}], btn an id or a function like exportBtn.
+    // R.natives: every native export button id to hide (defaults to exportBtn when it's an id).
+    const nat=x=>typeof x==='function'?x():$(x);
+    const modal=typeof R.exportBtn==='function';
+    const natives=R.natives||(modal?[]:[R.exportBtn]);
+    natives.forEach(id=>{const n=$(id);if(n)n.setAttribute('data-native','export');});
+    (R.extra||[]).forEach(x=>{if(typeof x.btn!=='function'){const n=$(x.btn);if(n)n.setAttribute('data-native','export');}});
+    const exportBtn=nat(R.exportBtn);
     const ACTIONS={
       open(){if(window.F13Recipe)F13Recipe.open();},
-      json(){if(exportBtn)exportBtn.click();},
+      json(){const b=nat(R.exportBtn);if(b)b.click();},
       queue(){const m=qMain();if(m)m.click();else say('Queue is still loading — try again in a moment.');},
       choose(){const c=qCaret();if(c)c.click();},
       mesh(){R.mesh();},lab(){R.lab();}
     };
-    const jsonLabel=()=>exportBtn?exportBtn.textContent.trim().replace(/^Copied.*$/,'Export JSON'):'Export JSON';
+    (R.extra||[]).forEach(x=>{ACTIONS[x.id]=()=>{const b=nat(x.btn);if(b)b.click();};});
+    const jsonLabel=()=>(exportBtn&&!modal)?exportBtn.textContent.trim().replace(/^Copied.*$/,'Export JSON'):'Export JSON';
     function items(){
       const real=!!qMain(),choose=real&&!!qCaret(),offline=!real&&!!$('f13ldq-fallback');
       const it=[];
       if(window.F13Recipe)it.push({id:'open',label:'Open recipe…',icon:'open'});
       if(exportBtn)it.push({id:'json',label:jsonLabel(),icon:'download'});
+      (R.extra||[]).forEach(x=>it.push({id:x.id,label:x.label,icon:x.icon||'download'}));
       it.push({id:'queue',label:offline?'Queue (offline)':'Queue',icon:'queue',disabled:offline});
       if(choose)it.push({id:'choose',label:'Choose queue…',icon:'folder'});
       if(R.mesh)it.push({id:'mesh',label:'Mesh',icon:'layers'});
@@ -5967,7 +5999,11 @@ html.f13w #flipRow>label{margin-right:auto}
       sync();const m=qMain(),t=m?m.textContent.trim():'Queue';
       if(t!==qText){qText=t;if(t&&t!=='Queue')say(t);}
     });
-    if(exportBtn)watch(exportBtn,()=>{const t=exportBtn.textContent.trim();if(/^Copied/.test(t))say('Recipe JSON copied and downloaded.');else W.recipe.setItemState('json',{label:t});});
+    // native export buttons flash 'Copied' / 'Saved' when an export ran: say it in the header message
+    const watchDone=(n,done,relabel)=>{if(n)watch(n,()=>{const t=n.textContent.trim();if(/^(Copied|Saved)/.test(t))say(done);else if(relabel)W.recipe.setItemState(relabel,{label:t});});};
+    if(modal)natives.forEach(id=>watchDone($(id),'Recipe JSON copied and downloaded.'));
+    else watchDone(exportBtn,'Recipe JSON copied and downloaded.','json');
+    (R.extra||[]).forEach(x=>{const ids=typeof x.btn==='function'?(x.natives||[]):[x.btn];ids.forEach(id=>watchDone($(id),x.done||(x.label+' saved.')));});
     // F13Recipe loads after this block: refresh once the document has parsed (and on load, for late scripts)
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync);else setTimeout(sync,0);
     window.addEventListener('load',sync);
@@ -6016,7 +6052,9 @@ html.f13w #flipRow>label{margin-right:auto}
     const spec=sel==null&&id!=null?targets()[id]:sel;
     const el=resolveEl(spec);if(!el)return false;
     const sec=UI.sectionOf(el);if(sec)UI.showSection(sec);
-    if(UI.isPhone()&&UI.setSheet)UI.setSheet('full');
+    const inViewer=!!(el.closest&&el.closest('#viewPane'));
+    // a control in the viewer (clip, view) lies under a full sheet: collapse to peek; sheet controls need the sheet full
+    if(UI.isPhone()&&UI.setSheet)UI.setSheet(inViewer?'peek':'full');
     // natives are hidden ([data-native]): land on the visible row, else the widget mounted beside the native,
     // else (the native alone is hidden) its parent. A row hidden by the current mode lands nowhere.
     let row=el.closest('.sc-group')||el;
@@ -6032,7 +6070,7 @@ html.f13w #flipRow>label{margin-right:auto}
       say(note||'This control is hidden in the current mode.');
       return false;
     }
-    row.scrollIntoView({block:'center',behavior:Liquid.state.reduce?'auto':'smooth'});
+    if(!inViewer)row.scrollIntoView({block:'center',behavior:Liquid.state.reduce?'auto':'smooth'});
     row.classList.remove('f13w-flash');void row.offsetWidth;row.classList.add('f13w-flash');
     setTimeout(()=>row.classList.remove('f13w-flash'),1400);
     return true;
@@ -6050,6 +6088,7 @@ html.f13w #flipRow>label{margin-right:auto}
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(addShowButtons,0));else setTimeout(addShowButtons,0);
   window.addEventListener('load',addShowButtons);                    // a tool setting F13UI.helpTargets / the help block later
+  UI.__flushReady();                                                 // everything above is mounted: release F13UI.ready callbacks
 })();
 </script>
 
@@ -6445,50 +6484,24 @@ html.f13w #flipRow>label{margin-right:auto}
     octaves:'FBM, ridged, billow, domain warped and veined noise',lacunarity:'FBM, ridged, billow, domain warped and veined noise',
     gain:'FBM, ridged, billow, domain warped and veined noise',warp:'domain warped noise',veinturb:'veined noise',veinfreq:'veined noise',
     curlstep:'curl noise',potscale:'curl noise',flip:'the half-solid topology',halfwidth:'the sheet and solid topologies'};
-  UI.revealControl=function(sel,id){
-    var el=null;
-    if(typeof sel==='string'){                                         // "a, b": the first candidate that is drawn (widget host over its hidden native)
-      var cs=sel.split(',').map(function(s){return document.querySelector(s.trim());}).filter(Boolean);
-      el=cs.filter(function(c){return c.getClientRects().length;})[0]||cs[0]||null;
-    }else el=sel;
-    if(!el)return false;
-    var sec=UI.sectionOf(el);if(sec)UI.showSection(sec);
-    if(UI.isPhone()&&UI.setSheet)UI.setSheet('full');
-    var rowOf=el.closest('.sc-group');
-    if(!el.getClientRects().length&&rowOf&&rowOf.getClientRects().length)el=rowOf;   // native input hidden behind its widget: the row is the target
-    if(!el.getClientRects().length){                                   // hidden for the current noise type / topology
-      if(UI.message&&WHEN[id])UI.message('This control shows for '+WHEN[id]+'.');
-      return false;
-    }
-    var row=el.closest('.sc-group,#w-clip,#clipOverlay')||el;
-    var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
-    row.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'});
-    row.classList.remove('f13w-flash');void row.offsetWidth;row.classList.add('f13w-flash');
-    setTimeout(function(){row.classList.remove('f13w-flash');},1400);
-    return true;
-  };
-  var SHOW_ICON='<svg class="ic sm" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v2.4M8 11.8v2.4M1.8 8h2.4M11.8 8h2.4"/></svg>';
-  function addShowButtons(){
-    Object.keys(HELP_TARGET).forEach(function(id){
-      var h=document.querySelector('#f13h-card-'+id+' .f13h-card-h');if(!h||h.querySelector('.f13w-show'))return;
-      var b=document.createElement('button');b.type='button';b.className='f13w-show';b.innerHTML=SHOW_ICON+'<span>show</span>';
-      b.setAttribute('aria-label','Show this control');
-      b.addEventListener('click',function(e){e.stopPropagation();
-        var s=document.querySelector('.f13h-scrim.open');if(s)s.click();
-        UI.revealControl(HELP_TARGET[id],id);});
-      h.appendChild(b);
-    });
-  }
+  // the wire (kit) owns revealControl and the "show" buttons: it reads these targets at call time and says the note
+  // for a control the current noise type / topology hides
+  UI.helpTargets={};
+  Object.keys(HELP_TARGET).forEach(function(id){
+    UI.helpTargets[id]=WHEN[id]?{sel:HELP_TARGET[id],note:'This control shows for '+WHEN[id]+'.'}:HELP_TARGET[id];
+  });
   // drawn icons for the shared help block's leftovers (the block itself stays untouched):
   // "Tutorial ↗" gets an SVG arrow; the clip (i) moves from the hidden native pills onto the widget's label
   var ARROW='<svg class="ic sm" viewBox="0 0 16 16" aria-hidden="true" style="display:inline-block;vertical-align:-2px;margin-left:3px"><path d="M5 11l6-6M6 5h5v5"/></svg>';
   function fixHelp(){
     var t=document.querySelector('.f13h-tut');if(t&&/↗/.test(t.textContent))t.innerHTML='Tutorial'+ARROW;
+  }
+  function fixWidgets(){                                               // touches widget DOM: after the wire mounted
     var fb=document.querySelector('#w-flip .lq-tg-btn');if(fb)fb.setAttribute('aria-label','Flip side');
     var lbl=document.querySelector('#w-clip .clip-lbl'),i=document.querySelector('#clipOverlay .f13h-i');
     if(lbl&&i){lbl.style.display='inline-flex';lbl.style.alignItems='center';lbl.style.gap='4px';lbl.appendChild(i);}
   }
-  function later(){setTimeout(function(){addShowButtons();fixHelp();},0);}
+  function later(){setTimeout(fixHelp,0);if(UI.ready)UI.ready(function(){setTimeout(fixWidgets,0);});}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',later);else later();
 })();
 </script>
