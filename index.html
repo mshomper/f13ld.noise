@@ -5559,7 +5559,26 @@ if(window.ResizeObserver)new ResizeObserver(requestRender).observe(document.getE
 html.f13w{--rail-w:72px}
 html.f13w [data-native]{display:none!important}
 
-/* header rules for the Recipe menu (hide Queue / Mesh / Lab) are added in stage 5 */
+/* header: the Recipe menu replaces Queue / Mesh / Lab / Export; the queue client's own buttons stay
+   mounted (invisible, no pointer) so its menus and feedback still work when a Recipe item triggers them */
+html.f13w #w-recipe{flex:none}
+html.f13w .fh-right>.f13ldq-split,html.f13w .fh-right>.f13ldq-main{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 8px);pointer-events:none;z-index:-1}
+html.f13w .fh-right>.f13ldq-split>.f13ldq-main,html.f13w .fh-right>.f13ldq-split>.f13ldq-caret,html.f13w .fh-right>.f13ldq-main{opacity:0}
+html.f13w .fh-right>.f13ldq-split>:not(.f13ldq-main):not(.f13ldq-caret){pointer-events:auto}
+html.f13w #f13ldq-fallback{display:none}
+html.f13w .fh-mesh-btn{display:none}
+@media (max-width:560px){
+  html.f13w .f13ld-header{flex-wrap:nowrap;padding:0 10px;padding-top:env(safe-area-inset-top);column-gap:8px}
+  html.f13w .f13ld-header::after{display:none}
+  html.f13w .fh-left{gap:8px;flex:none}
+  html.f13w .fh-right{display:flex;gap:6px}
+}
+@media (max-width:380px){
+  html.f13w .f13ld-header{column-gap:4px;padding-left:8px;padding-right:8px}
+  html.f13w .fh-divider{display:none}
+  html.f13w .fh-left{gap:6px}
+  html.f13w .fh-right{gap:3px}
+}
 
 /* sliders: the widget carries label · value · hint · track; the row keeps only .row-extra.
    Hit geometry: the track's hit box runs 4px below the widget, the value's 4px above it. */
@@ -5675,7 +5694,7 @@ html.f13w .lq-sl-val::before{left:-30px}
     viewMenu:true,
     run:{btn:'runHomoBtn',host:'w-run'},
     clip:{host:'w-clip',get:()=>clipState.axis,set:n=>{onClipPill(n||clipState.axis);}},
-    recipe:null,                       // stage 5: Recipe menu. Export / Mesh / Lab / Queue stay as they are until then
+    recipe:{host:'w-recipe',exportBtn:'exportBtn',mesh:()=>openInMesh(),lab:()=>openInLab()},   // Recipe menu: Open recipe… / Export JSON / Queue / Choose queue… / Mesh / Lab
     helpTargets:{}                     // "show" buttons come from script#f13ui-help-show (needs the hidden-by-type messages)
   };
   /* ============ END PER-TOOL CONFIG ==================================== */
@@ -6150,8 +6169,8 @@ html.f13w .lq-sl-val::before{left:-30px}
         why:'A fast estimate (MIL fabric + Hashin\u2013Shtrikman ceiling); F13LD.lab does the rigorous FFT version.' }
     ]},
     { title:'Handoff', items:[
-      { id:'export', label:'Export JSON / Queue / Mesh / Lab',
-        what:'Saves the current recipe as JSON, or hands it on from the header: Queue adds it to your F13LD.queue (the arrow picks which queue), Mesh opens it in F13LD.mesh, Lab opens it in F13LD.lab.',
+      { id:'export', label:'Recipe menu',
+        what:'The Recipe menu in the header: Open recipe… loads an exported .json (or drop a file, or paste it), restoring the settings but not the analysis results. Export JSON saves the current recipe, Queue adds it to your F13LD.queue (Choose queue… picks which), Mesh opens it in F13LD.mesh, Lab opens it in F13LD.lab.',
         see:'Downloads a file; in F13LD.mesh the recipe becomes a watertight, printable 3MF. In F13LD.lab it is homogenized by the FFT solver.',
         why:'The bridge from field design to meshing and printing.' }
     ]}
@@ -6414,5 +6433,250 @@ html.f13w .lq-sl-val::before{left:-30px}
     load(true);
   })();
   </script>
+<style id="f13-recipe-style">/* F13LD UI template · recipe-import.css (drop overlay + header message extras), from F13LD.tpms v1.4.0 */
+.f13r-drop{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;pointer-events:none;opacity:0;visibility:hidden;
+  background:oklch(0.10 0.01 265 / 0.6);transition:opacity 160ms ease-out,visibility 0s linear 160ms}
+.f13r-drop.on{opacity:1;visibility:visible;transition:opacity 160ms ease-out}
+.f13r-drop::before{content:'';position:absolute;inset:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));border-radius:24px;
+  box-shadow:inset 0 0 0 2px var(--accent),inset 0 0 40px var(--accent-soft),0 0 0 6px var(--accent-soft)}
+.f13r-card{position:relative;display:flex;align-items:center;gap:14px;padding:14px 22px 14px 14px;border-radius:24px;background:var(--card);
+  box-shadow:inset 0 1px 0 oklch(1 0 0 / 0.06),0 2px 0 oklch(0 0 0 / 0.35),0 18px 40px oklch(0 0 0 / 0.45);
+  transform:translateY(8px) scale(.96);transition:transform 220ms cubic-bezier(.3,1.4,.5,1)}
+.f13r-drop.on .f13r-card{transform:none}
+.f13r-drop-ic{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;color:var(--accent-ink);
+  background:radial-gradient(circle at 34% 28%,oklch(0.98 0.07 123) 0,var(--accent) 46%,oklch(0.74 0.17 128) 100%);
+  box-shadow:0 0 22px var(--accent-line),inset 0 -3px 6px oklch(0.5 0.12 128 / 0.35)}
+.f13r-drop-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.f13r-card b{display:block;font:650 15px/20px var(--lq-font);color:var(--ink)}
+.f13r-card small{display:block;font:400 13px/18px var(--lq-font);color:var(--ink-dim)}
+@media (prefers-reduced-motion:reduce){.f13r-card{transform:none;transition:none}}
+.hdr-msg-act{position:relative;margin:0;padding:0;border:0;background:none;color:var(--accent);font:600 13px/1.45 var(--lq-font);cursor:pointer}
+.hdr-msg-act::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,44px);height:44px;transform:translate(-50%,-50%)}
+.hdr-msg-act:hover{text-decoration:underline;text-underline-offset:3px}
+.hdr-msg-note{margin-top:4px;color:var(--ink-dim);font-size:13px}
+</style>
+<script id="f13-recipe-import">
+/* ============================================================================
+   F13LD UI template · recipe-import.js — round-trip import of exported recipe JSON (design tools).
+   Extracted from F13LD.tpms v1.4.0 #f13-recipe-import. The GENERIC half is identical across tools;
+   only the PER-TOOL block changes. Entry points: Recipe → Open recipe…, drag-and-drop a .json
+   anywhere, paste recipe JSON outside text fields. Undo via the header message.
+   Needs: buildExportJSON(), F13UI.message(text,{note,action}) (shared header), recipe-import.css.
+   ========================================================================== */
+(function(){
+  'use strict';
+  const $=id=>document.getElementById(id);
+
+  /* ============ PER-TOOL ============================================== */
+  // F13LD.noise. plan() validates and normalises (never touches the app); apply() drives the app's own
+  // controls in dependency order with regenerate() stubbed, then rebuilds once. The homogenization
+  // results are not restored (the user re-runs); E_s, nu and the grid are inputs and are.
+  const TYPES=['simplex','fbm','ridged','billow','warp','veined','curl','cellular','foam','strut'];
+  const FRACTAL=['fbm','ridged','billow','warp','veined'],CELL=['cellular','foam','strut'];
+  const METRICS=['euclidean','manhattan','chebyshev'];
+  // [recipe key, control id, display id, default when the recipe lacks the key for a type that uses it]
+  const DISP={frequency:'freqValue',seed:'seedValue',scaleX:'scaleXValue',scaleY:'scaleYValue',scaleZ:'scaleZValue',
+    octaves:'octavesValue',lacunarity:'lacunarityValue',gain:'gainValue',warpStrength:'warpValue',jitter:'jitterValue',
+    veinTurb:'veinTurbValue',veinFreq:'veinFreqValue',curlStep:'curlStepValue',potentialScale:'potScaleValue',
+    isoLevel:'isoValue',thickness:'thicknessValue'};
+  const TYPED=[ // per-type settings: surface key, control id, label, applies to, default
+    ['octaves','octaves','Octaves',t=>FRACTAL.indexOf(t)>=0,4],
+    ['lacunarity','lacunarity','Lacunarity',t=>FRACTAL.indexOf(t)>=0,2],
+    ['gain','gain','Gain',t=>FRACTAL.indexOf(t)>=0,0.5],
+    ['warp_strength','warpStrength','Warp strength',t=>t==='warp',1],
+    ['jitter','jitter','Jitter',t=>CELL.indexOf(t)>=0,0.6],
+    ['vein_turbulence','veinTurb','Vein turbulence',t=>t==='veined',3],
+    ['vein_frequency','veinFreq','Vein frequency',t=>t==='veined',3],
+    ['curl_step','curlStep','Curl step',t=>t==='curl',0.1],
+    ['potential_scale','potentialScale','Potential scale',t=>t==='curl',1]];
+  const dec=s=>{const t=String(s);return t.indexOf('.')<0?0:t.split('.')[1].length;};
+  // clamp to the control's own range and snap to its step, warning on either
+  function num(v,id,label,warn){
+    const el=$(id),lo=+el.min,hi=+el.max,st=+el.step||0.01;
+    if(typeof v!=='number'||!isFinite(v)){warn(label+' is not a number; kept the current value.');return +el.value;}
+    let x=Math.min(hi,Math.max(lo,v));
+    if(x!==v)warn(label+' '+v+' is outside '+lo+' to '+hi+'; set to '+x+'.');
+    let sn=+(lo+Math.round((x-lo)/st)*st).toFixed(Math.max(dec(st),dec(lo))+2);
+    if(sn>hi)sn-=st;sn=+sn.toFixed(8);
+    if(Math.abs(sn-x)>1e-6)warn(label+' '+x+' rounded to '+sn+'.');
+    return sn;
+  }
+  const has=v=>v!==undefined&&v!==null;
+  function plan(r,warn){
+    const s=r.surface;
+    if(!s||typeof s!=='object'||Array.isArray(s))throw new Error('This recipe has no noise surface.');
+    if(has(s.type)&&s.type!=='noise')throw new Error('Not a noise recipe (surface type "'+s.type+'").');
+    const g=(r.geometry&&typeof r.geometry==='object'&&!Array.isArray(r.geometry))?r.geometry:{};
+    // revisions: absent = 1 (F13LD.noise up to 0.11); this tool builds 2 only
+    const rev=has(s.noise_rev)?Number(s.noise_rev):1;
+    if(!isFinite(rev))throw new Error('This recipe has an unreadable noise revision.');
+    if(rev>2)throw new Error('This recipe uses noise revision '+rev+'; this version builds revision 2. Reload for the latest F13LD.noise.');
+    if(rev<2)warn('Made with noise revision 1: the shape here and in new exports uses revision 2.');
+    if(has(s.smoothing)&&+s.smoothing!==0)warn('Smoothing was removed in v0.12; ignored.');
+    let type=s.noise_type;
+    if(TYPES.indexOf(type)<0){
+      const pre=r.meta&&r.meta.preset;
+      if(TYPES.indexOf(pre)>=0){if(has(type))warn('Unknown noise type "'+type+'"; used "'+pre+'".');type=pre;}
+      else throw new Error('Unknown noise type "'+(has(type)?type:'(none)')+'".');
+    }
+    const P={type,r:{},distance:null,mode:'sheet',halfInvert:false,homo:null};
+    // seed / frequency / scales
+    if(!has(s.frequency))warn('Frequency is missing; set to 0.3.');
+    P.r.frequency=num(has(s.frequency)?s.frequency:0.3,'frequency','Frequency',warn);
+    P.r.seed=has(s.seed)?num(s.seed,'seed','Seed',warn):0;
+    [['scaleX','scale_x','Scale X'],['scaleY','scale_y','Scale Y'],['scaleZ','scale_z','Scale Z']].forEach(k=>{
+      P.r[k[0]]=has(s[k[1]])?num(s[k[1]],k[0],k[2],warn):1;});
+    // per-type settings: null keeps the app's value; a missing value for a type that uses it takes the default
+    TYPED.forEach(k=>{
+      const v=s[k[0]],uses=k[3](type);
+      if(has(v))P.r[k[1]]=num(v,k[1],k[2],warn);
+      else if(uses)P.r[k[1]]=k[4];
+    });
+    if(CELL.indexOf(type)>=0){
+      const m=s.distance_metric;
+      if(METRICS.indexOf(m)>=0)P.distance=m;
+      else{if(has(m))warn('Unknown distance metric "'+m+'"; set to euclidean.');P.distance='euclidean';}
+    }
+    // topology, centre, half-width
+    const MODES={shell:'sheet',sheet:'sheet',half:'half',solid:'solid'};
+    let mode=MODES[g.mode]||MODES[s.topology];
+    if(!mode){if(has(g.mode)||has(s.topology))warn('Unknown topology; set to sheet.');mode='sheet';}
+    P.mode=mode;P.halfInvert=mode==='half'&&g.half_invert===true;
+    const c=has(s.center)?s.center:has(g.offset)?g.offset:0;
+    const w=has(s.half_width)?s.half_width:has(g.wall_thickness)?g.wall_thickness:0.15;
+    P.r.isoLevel=num(c,'isoLevel','Center',warn);
+    P.r.thickness=num(w,'thickness','Half-width',warn);
+    // analysis inputs (the results are not restored)
+    const h=r.homogenization;
+    if(h&&typeof h==='object'&&!Array.isArray(h)){
+      P.homo={};
+      if(has(h.grid)){
+        const gs=[...$('homoGrid').options].map(o=>+o.value);
+        if(typeof h.grid==='number'&&isFinite(h.grid)){
+          const n=gs.reduce((a,b)=>Math.abs(b-h.grid)<Math.abs(a-h.grid)?b:a);
+          if(n!==h.grid)warn('Grid '+h.grid+' is not offered; set to '+n+'.');P.homo.grid=n;
+        }
+      }
+      const e=$('homoEs'),nu=$('homoNu');
+      const lim=(v,el,label,key)=>{if(!has(v))return;if(typeof v!=='number'||!isFinite(v)){warn(label+' is not a number; kept the current value.');return;}
+        const x=Math.min(+el.max,Math.max(+el.min,v));if(x!==v)warn(label+' '+v+' is outside '+el.min+' to '+el.max+'; set to '+x+'.');P.homo[key]=x;};
+      lim(h.E_solid_GPa,e,'E_s','Es');lim(h.poisson,nu,'Poisson ratio','nu');
+      if(has(h.Ex_GPa)||has(h.volume_fraction))warn('Analysis results are not restored; run homogenization again.');
+    }
+    return P;
+  }
+  function apply(P,warn){
+    const stub=window.regenerate;
+    window.regenerate=function(){};          // one rebuild at the end
+    try{
+      const ty=$('noiseType');ty.value=P.type;updateControlVisibility();
+      if(P.distance)$('distanceMetric').value=P.distance;
+      const set=id=>{if(!has(P.r[id]))return;const el=$(id);el.value=String(P.r[id]);onParamChange(el,DISP[id]);};
+      ['octaves','lacunarity','gain','warpStrength','jitter','veinTurb','veinFreq','curlStep','potentialScale',
+        'seed','frequency','scaleX','scaleY','scaleZ'].forEach(set);
+      onTopologyToggle(P.mode);
+      if(P.mode==='half'&&halfInvert!==P.halfInvert)onFlipHalf();
+      set('isoLevel');set('thickness');
+      clearHomogResults();
+      if(P.homo){
+        if(has(P.homo.grid))$('homoGrid').value=String(P.homo.grid);
+        if(has(P.homo.Es))$('homoEs').value=String(P.homo.Es);
+        if(has(P.homo.nu))$('homoNu').value=String(P.homo.nu);
+      }
+    }finally{window.regenerate=stub;}
+    regenerate();
+  }
+  const TOOL={
+    id:'noise-scaffold-explorer',    // the tool's meta.tool value: Lab and Mesh route on it, never rename
+    name:'F13LD.noise',major:1,
+    exportRecipe:()=>buildExportJSON(),
+    looksLike:r=>!!(r.surface&&r.surface.type==='noise'),
+    plan,apply,
+    label:()=>{const o=$('noiseType').selectedOptions[0];return o?o.textContent.replace(/\s*\(.*\)\s*$/,'').trim():'design';}
+  };
+  /* ============ END PER-TOOL =========================================== */
+
+  /* ============ GENERIC (identical across F13LD tools) ================== */
+  const fire=(el,type)=>el.dispatchEvent(new Event(type,{bubbles:true}));
+  // legacy meta.tool values still in use (never rename them: Lab and Mesh route on them)
+  const LEGACY={'noise-scaffold-explorer':'F13LD.noise',grain:'F13LD.grain',beam:'F13LD.beam','beam-builder':'F13LD.beam','bundle-builder':'F13LD.bundle'};
+  const toolName=t=>LEGACY[String(t).toLowerCase()]||String(t).replace(/^f13ld\./i,'F13LD.');
+  const say=(t,o)=>setTimeout(()=>{if(window.F13UI&&F13UI.message)F13UI.message(t,o);},0);
+  // TOOL.id is one meta.tool value or a list of them (first = canonical). tagOf(r) → the listed value this
+  // recipe carries (lower-case, as listed), or null (no tag, or a foreign one).
+  const tagOf=r=>{const t=r&&r.meta&&r.meta.tool;if(typeof t!=='string'||!t)return null;
+    const k=t.toLowerCase();return [].concat(TOOL.id).map(x=>String(x).toLowerCase()).indexOf(k)<0?null:k;};
+  function check(r){
+    if(!r||typeof r!=='object'||Array.isArray(r))return 'Not a recipe.';
+    if(!r.meta||typeof r.meta!=='object')return 'Not a recipe: it has no meta block.';
+    const tool=r.meta.tool;
+    if(typeof tool==='string'&&tool&&tagOf(r)===null)return 'This recipe is from '+toolName(tool)+'. Open it there.';
+    if(!tool&&!TOOL.looksLike(r))return 'Not an '+TOOL.name+' recipe.';
+    return '';
+  }
+  // → {ok, warnings, error?, label?, before?}. Unknown keys are ignored; nothing changes unless ok.
+  function applyRecipe(r){
+    const warnings=[],warn=m=>{if(warnings.indexOf(m)<0)warnings.push(m);};
+    const err=check(r);if(err)return {ok:false,error:err,warnings};
+    const v=String(r.meta.version||'1.0');
+    if(parseInt(v,10)>TOOL.major)warn('Made by a newer '+TOOL.name+' ('+v+'); parts it does not know were skipped.');
+    const tag=tagOf(r);   // which listed meta.tool matched (null for untagged recipes); passed to plan and apply
+    let P;try{P=TOOL.plan(r,warn,tag);}catch(e){return {ok:false,error:e.message,warnings};}
+    const before=TOOL.exportRecipe(),btag=tagOf(before);
+    try{TOOL.apply(P,warn,tag);}
+    catch(e){console.error(e);try{TOOL.apply(TOOL.plan(before,()=>{},btag),()=>{},btag);}catch(_){}
+      return {ok:false,error:'Could not apply this recipe ('+e.message+').',warnings};}
+    return {ok:true,warnings,label:TOOL.label(),before};
+  }
+  function importRecipe(r){
+    const res=applyRecipe(r);
+    if(!res.ok){say(res.error);return res;}
+    const w=res.warnings,note=w.length?w.slice(0,3).join(' · ')+(w.length>3?' · +'+(w.length-3)+' more':''):'';
+    say('Imported '+res.label,{note,action:{label:'Undo',run:()=>{
+      const u=applyRecipe(res.before);say(u.ok?'Back to '+u.label+'.':u.error);}}});
+    return res;
+  }
+  // source: 'file' | 'drop' | 'paste'. Pasted text that is not a recipe is ignored quietly.
+  function importText(text,source){
+    let r;
+    try{r=JSON.parse(text);}catch(e){if(source!=='paste')say('That file is not valid JSON.');return null;}
+    if(source==='paste'&&(!r||typeof r!=='object'||!r.meta||typeof r.meta!=='object'))return null;
+    return importRecipe(r);
+  }
+  function readFile(f){
+    if(!/\.json$/i.test(f.name)&&!/json/i.test(f.type)){say('Not a recipe file. Use a .json exported from '+TOOL.name+'.');return Promise.resolve(null);}
+    if(f.size>5e6){say('That file is too large to be a recipe.');return Promise.resolve(null);}
+    return f.text().then(t=>importText(t,'file'),()=>{say('Could not read that file.');return null;});
+  }
+  // Open recipe…
+  const fi=document.createElement('input');fi.type='file';fi.accept='.json,application/json';fi.hidden=true;fi.id='f13r-file';
+  document.body.appendChild(fi);
+  fi.addEventListener('change',()=>{const f=fi.files&&fi.files[0];fi.value='';if(f)readFile(f);});
+  // drop anywhere: overlay while a file is dragged over the window
+  const ov=document.createElement('div');ov.className='f13r-drop';ov.setAttribute('aria-hidden','true');
+  ov.innerHTML='<div class="f13r-card"><span class="f13r-drop-ic"><svg viewBox="0 0 24 24"><path d="M12 15.5V4.6M7.2 9.2 12 4.4l4.8 4.8"/><path d="M5 19.5h14"/></svg></span>'+
+    '<span><b>Drop to open recipe</b><small>'+TOOL.name+' .json</small></span></div>';
+  document.body.appendChild(ov);
+  const hasFiles=e=>!!(e.dataTransfer&&[...e.dataTransfer.types].indexOf('Files')>=0);
+  let hideT=0;
+  const overlay=on=>{clearTimeout(hideT);ov.classList.toggle('on',on);};
+  window.addEventListener('dragenter',e=>{if(hasFiles(e)){e.preventDefault();overlay(true);}});
+  window.addEventListener('dragover',e=>{if(!hasFiles(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy';
+    overlay(true);hideT=setTimeout(()=>overlay(false),400);});   // dragover repeats while inside; silence = gone
+  window.addEventListener('dragleave',e=>{if(!e.relatedTarget)overlay(false);});
+  window.addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();overlay(false);
+    const fs=[...e.dataTransfer.files],f=fs.find(x=>/\.json$/i.test(x.name))||fs[0];if(f)readFile(f);});
+  // paste (Ctrl/Cmd+V) outside text fields
+  const typing=t=>!!t&&(t.isContentEditable||/^(TEXTAREA|SELECT)$/.test(t.tagName)||
+    (t.tagName==='INPUT'&&!/^(checkbox|radio|range|button|submit|reset|file|color)$/i.test(t.type)));
+  document.addEventListener('paste',e=>{
+    if(typing(e.target)||typing(document.activeElement))return;
+    const s=((e.clipboardData&&e.clipboardData.getData('text/plain'))||'').trim();
+    if(s[0]!=='{'||s.length>5e6)return;
+    if(importText(s,'paste'))e.preventDefault();
+  });
+  window.F13Recipe={apply:applyRecipe,importRecipe,importText,readFile,open:()=>fi.click(),TOOL,tagOf};
+})();
+</script>
 </body>
 </html>
