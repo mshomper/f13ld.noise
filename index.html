@@ -2,101 +2,307 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Noise Scaffold Explorer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>F13LD.noise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
+/* ============================================================================
+   F13LD UI template · shell.css (from F13LD.tpms v1.4.0), tokens set for F13LD.noise.
+   ========================================================================== */
+:root{
+  color-scheme:dark;
+  --bg:oklch(0.13 0.012 265);
+  --panel:oklch(0.17 0.014 265);
+  --card:oklch(0.215 0.016 265);
+  --input:oklch(0.255 0.018 265);
+  --hair:oklch(1 0 0 / 0.09);
+  --hair-strong:oklch(1 0 0 / 0.17);
+  --ink:oklch(0.95 0.01 265);          /* 16.5:1 on panel */
+  --ink-dim:oklch(0.75 0.018 265);     /* 8.6:1 on panel  */
+  --ink-faint:oklch(0.60 0.018 265);   /* 4.8:1 on panel  */
+  /* PER-TOOL (noise): coral, from brand stroke #712B13 lifted to L 0.80 */
+  --accent:oklch(0.80 0.115 39);
+  --accent-ink:oklch(0.22 0.05 39);
+  --accent-soft:oklch(0.80 0.115 39 / 0.14);
+  --accent-line:oklch(0.80 0.115 39 / 0.45);
+  --family:oklch(0.76 0.125 39);       /* tool name in the header */
+  --axis-x:oklch(0.797 0.134 211.5);   /* #22d3ee */
+  --axis-y:oklch(0.748 0.207 322.2);   /* #e879f9 */
+  --axis-z:oklch(0.861 0.173 91.9);    /* #facc15 */
+  --warn:oklch(0.807 0.126 74.3);
+  --danger:oklch(0.68 0.19 25);
+  --ok:oklch(0.80 0.14 160);
+  --violet:oklch(0.76 0.12 295);
+  --lime:oklch(0.88 0.19 125);
+  --lq-ink:var(--ink);--lq-ink-dim:var(--ink-dim);--lq-ink-faint:var(--ink-faint);
+  --lq-font:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --lq-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --hdr-h:48px;
+  --pane-w:clamp(400px,30vw,440px);
+  --rail-w:56px;
+  --peek:45dvh;
+  --full:88dvh;
+  --ease:cubic-bezier(.4,0,.2,1);
+}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{min-height:100%;background:#06080f;color:#e0e0ff;font-family:system-ui,sans-serif}
-#container{display:flex;flex-direction:column;height:100vh;max-width:1100px;margin:0 auto;width:100%}
-#cw{position:relative;background:#06080f;border-radius:12px 12px 0 0;overflow:hidden;border:0.5px solid #2a2a3a;flex:1;min-height:0;margin:16px 14px 0}
-canvas{display:block;width:100%;height:100%}
-#status{position:absolute;bottom:10px;left:10px;background:rgba(6,8,15,0.85);padding:5px 10px;border-radius:6px;font-size:11px;color:#555;pointer-events:none;border:0.5px solid #2a2a3a;z-index:10}
-#indicators{position:absolute;top:10px;left:10px;display:none;gap:8px;flex-direction:column;pointer-events:none;z-index:10}
-#qualityOverlay{position:absolute;bottom:10px;right:10px;display:none;gap:4px;z-index:10}
-#qualityOverlay button{background:rgba(6,8,15,0.85);color:#555;border:0.5px solid #2a2a3a;border-radius:5px;font-size:10px;padding:3px 7px;cursor:pointer;transition:color 0.15s,border-color 0.15s}
-#qualityOverlay button.active{color:#22d3ee;border-color:#22d3ee}
-.ind-pill{display:flex;align-items:center;gap:5px;background:rgba(6,8,15,0.85);padding:4px 8px;border-radius:6px;font-size:10px;border:0.5px solid #2a2a3a;white-space:nowrap}
-.ind-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
-.ind-label{color:#555;text-transform:uppercase;letter-spacing:0.06em}
-#panel{background:#111118;border:0.5px solid #2a2a3a;border-top:none;border-radius:0 0 12px 12px;padding:12px 14px;overflow-y:auto;max-height:52vh;margin:0 14px 14px}
-h1{font-size:13px;font-weight:500;color:#7c8aaa;letter-spacing:0.08em;text-transform:uppercase;margin:14px 14px 10px;flex-shrink:0}
-/* Dividers */
-hr.divider{border:none;border-top:0.5px solid #2a2a3a;margin:10px 0}
-/* Section labels (green, like TPMS eqbar-label) */
-.sec-lbl{font-size:10px;color:#18f370;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:5px}
-/* Compact horizontal slider row */
-.sc-group{display:flex;align-items:center;gap:6px;margin-bottom:22px}
-.sc-group label{font-size:12px;color:#888;white-space:nowrap;min-width:84px}
-.sc-group input[type=range]{flex:1;accent-color:#22d3ee;height:5px;background:#1a1a2e;border-radius:3px;outline:none;-webkit-appearance:none;appearance:none}
-.sc-group input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;background:#0e1a2e;border:2.5px solid #22d3ee;border-radius:50%;cursor:pointer;box-shadow:0 0 6px rgba(34,211,238,0.35)}
-.sc-group input[type=range]::-moz-range-thumb{width:26px;height:26px;background:#0e1a2e;border:2.5px solid #22d3ee;border-radius:50%;cursor:pointer;box-shadow:0 0 6px rgba(34,211,238,0.35)}
-.sc-group .sv{font-size:12px;font-weight:500;color:#e0e0ff;min-width:40px;font-variant-numeric:tabular-nums;text-align:right}
-/* Mode button strips */
-.mode-strip{display:flex;gap:4px}
-.mode-btn{font-size:11px;padding:3px 10px;border:0.5px solid #3a3a5a;border-radius:20px;background:transparent;color:#888;cursor:pointer}
-.mode-btn.active{background:#7c6ff7;color:#fff;border-color:#7c6ff7}
-#flipBtn{font-size:11px;padding:3px 10px;border:0.5px solid #22d3ee;border-radius:20px;background:transparent;color:#22d3ee;cursor:pointer;display:flex;align-items:center;gap:5px;transition:background 0.15s}
-#flipBtn:hover{background:rgba(34,211,238,0.08)}
-#flipGlyph{display:inline-block;transition:transform 0.25s;line-height:1;font-size:13px}
-#flipGlyph.flipped{transform:rotate(180deg)}
-/* Selects and number inputs */
-select{font-size:12px;padding:3px 6px;background:#1a1a2e;border:0.5px solid #3a3a5a;border-radius:5px;color:#e0e0ff;cursor:pointer;width:100%}
-input[type=number]{font-size:12px;padding:2px 4px;background:#1a1a2e;border:0.5px solid #3a3a5a;border-radius:5px;color:#e0e0ff;width:56px;text-align:center}
-/* surf-controls flex rows (like TPMS) */
-.surf-controls{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:8px}
-/* Run / export buttons */
-#runHomoBtn{font-size:12px;padding:4px 14px;border:0.5px solid #7c6ff7;border-radius:20px;background:#7c6ff7;color:#fff;cursor:pointer;font-weight:500}
-#runHomoBtn:disabled{opacity:0.5;cursor:default}
-#exportBtn{font-size:12px;padding:3px 10px;border:0.5px solid #2a2a3a;border-radius:20px;background:transparent;color:#666;cursor:pointer;width:100%;margin-top:6px}
-/* Metric cards */
-.metric{background:#0e0e1a;border:0.5px solid #2a2a3a;border-radius:8px;padding:7px 8px;text-align:center}
-.metric .mv{font-size:15px;font-weight:500;color:#e0e0ff}
-.metric .ml{font-size:10px;color:#555;margin-top:1px}
-/* homo controls row */
-.homo-controls{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:8px}
-.homo-controls label{font-size:12px;color:#888;display:flex;align-items:center;gap:4px}
-/* Quiet notes under a control row */
-.field-note{font-size:11px;color:#5a5a70;line-height:1.45;margin:-16px 0 18px}
-@import url('https://fonts.googleapis.com/css2?family=Exo+2:wght@500;700&display=swap');
-.f13ld-header{display:flex;align-items:center;justify-content:space-between;background:#06080f;border-bottom:0.5px solid #1a2a1a;padding:0 14px;height:48px;flex-shrink:0;font-family:'Exo 2',system-ui,sans-serif;}
+html,body{height:100%;background:var(--bg);color:var(--ink);font:400 13px/1.45 var(--lq-font);overflow:hidden;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.ic{width:16px;height:16px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;display:block}
+.ic.sm{width:14px;height:14px}
+/* 44px hit areas: the drawn element may be smaller; ::after carries the hit box */
+.hit{position:relative}
+.hit::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+
+/* ── Shell ── */
+#app{height:100dvh;display:flex;flex-direction:column}
+#main{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) var(--pane-w)}
+#viewPane{position:relative;min-width:0;min-height:0}
+#cw{position:absolute;inset:0;background:var(--bg);overflow:hidden}
+canvas#glCanvas{display:block;width:100%;height:100%;touch-action:none}
+#axisCanvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:12;display:none}
+#ctrlPane{position:relative;min-height:0;min-width:0;display:grid;grid-template-columns:var(--rail-w) minmax(0,1fr);background:var(--panel);border-left:1px solid var(--hair)}
+#sectionsRail{grid-column:1;grid-row:1;min-height:0;position:relative}
+/* one section at a time; the column scrolls only if that section is taller than it.
+   Edges fade only where content is hidden (.ft / .fb set by the layout script). */
+#ctrlScroll{grid-column:2;grid-row:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;--ft:0px;--fb:0px;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 var(--ft),#000 calc(100% - var(--fb)),transparent 100%);
+          mask-image:linear-gradient(to bottom,transparent 0,#000 var(--ft),#000 calc(100% - var(--fb)),transparent 100%)}
+#ctrlScroll.ft{--ft:20px}
+#ctrlScroll.fb{--fb:28px}
+#sheetHandle,#sectionsBar{display:none}
+
+/* ── Sections ── */
+.sec{display:none;padding:20px 16px 32px 4px;min-width:0}
+.sec.on{display:block}
+.sec-h{display:flex;align-items:baseline;gap:8px;font-size:15px;font-weight:600;color:var(--ink);letter-spacing:0.01em;margin-bottom:14px}
+.sec-h .sec-n{font:500 11px/1 var(--lq-mono);color:var(--ink-faint)}
+.sub-h{font-size:11px;font-weight:600;color:var(--ink-faint);text-transform:uppercase;letter-spacing:0.08em;margin:14px 0 6px;display:flex;align-items:center}
+
+/* ── Control rows (help system ROW_SEL = .sc-group) ── */
+.sc-group{display:flex;align-items:center;gap:8px;min-width:0}
+.sc-group>label,.lbl{font-size:13px;color:var(--ink-dim);white-space:nowrap;display:inline-flex;align-items:center}
+.sc-group .sv{font:500 13px/1 var(--lq-mono);color:var(--ink);font-variant-numeric:tabular-nums;text-align:right;min-width:44px}
+.mm-hint{font:400 11px/1 var(--lq-mono);color:var(--ink-faint);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mm-hint.show{color:var(--ink-faint)}
+/* slider row: label · mm hint · value on top, full-width slider beneath */
+.sl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:8px;margin:2px 0 4px}
+.sl>label{grid-column:1;grid-row:1}
+.sl>.mm-hint{grid-column:2;grid-row:1;justify-self:end}
+.sl>.sv{grid-column:3;grid-row:1}
+.sl>input[type=range]{grid-column:1/-1;grid-row:2}
+.sl>.row-extra{grid-column:1/-1;grid-row:3}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--accent);background:transparent;cursor:pointer;touch-action:pan-y}
+/* text / number / select fields (PER-TOOL list: noise's native selects and number inputs) */
+.fld,.fld-num,select.fld,select,input[type=number]{
+  height:44px;min-width:44px;padding:0 10px;background:var(--input);border:1px solid transparent;border-radius:10px;color:var(--ink);
+  font:400 13px var(--lq-font);outline:none;transition:border-color .15s var(--ease)}
+.fld-num,input[type=number]{font-family:var(--lq-mono);text-align:center;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.fld:focus,.fld-num:focus,select:focus,input[type=number]:focus{border-color:var(--accent-line)}
+select{cursor:pointer}
+select option{background:var(--card);color:var(--ink)}
+.unit{font-size:13px;color:var(--ink-faint)}
+
+/* ── Switch (flip side) ── */
+.sw{display:inline-flex;align-items:center;justify-content:flex-end;gap:8px;min-height:44px;min-width:44px;background:none;border:0;padding:0 2px;color:var(--ink-dim);font-size:13px;white-space:nowrap}
+.sw-t{position:relative;width:30px;height:18px;border-radius:9px;background:var(--input);box-shadow:inset 0 0 0 1px var(--hair-strong);transition:background .18s var(--ease);flex:0 0 auto}
+.sw-t::after{content:'';position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--ink-faint);transition:transform .18s var(--ease),background .18s var(--ease)}
+.sw.on .sw-t{background:var(--accent);box-shadow:none}
+.sw.on .sw-t::after{transform:translateX(12px);background:var(--accent-ink)}
+.sw:focus-visible{outline:2px solid var(--accent-line);outline-offset:2px;border-radius:8px}
+
+/* ── Viewer overlays ── */
+.vw-bl{position:absolute;left:10px;bottom:10px;z-index:14;display:flex;align-items:center;gap:6px}
+#clipOverlay{display:flex;align-items:center;gap:2px;padding:0 4px 0 10px;height:40px;background:oklch(0.13 0.012 265 / 0.82);border:1px solid var(--hair);border-radius:12px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.clip-lbl{font-size:11px;color:var(--ink-faint);margin-right:4px}
+.clip-pill{width:36px;height:30px;display:inline-flex;align-items:center;justify-content:center;background:transparent;color:var(--ink-dim);border:1px solid transparent;border-radius:8px;font:600 13px/1 var(--lq-font);transition:color .15s var(--ease),border-color .15s var(--ease),background .15s var(--ease)}
+.clip-pill:hover{color:var(--ink)}
+.clip-pill.active{background:oklch(1 0 0 / 0.06)}
+#clipPillX.active{color:var(--axis-x);border-color:var(--axis-x)}
+#clipPillY.active{color:var(--axis-y);border-color:var(--axis-y)}
+#clipPillZ.active{color:var(--axis-z);border-color:var(--axis-z)}
+#cw .f13v{top:10px;left:10px}
+#cw .f13v>button{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 12px;font:500 13px var(--lq-font);color:var(--ink-dim);background:oklch(0.13 0.012 265 / 0.82);border:1px solid var(--hair);border-radius:12px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#cw .f13v>button:hover,#cw .f13v>button[aria-expanded=true]{color:var(--ink);border-color:var(--hair-strong)}
+#cw .f13v-p{background:oklch(0.17 0.014 265 / 0.95);border:1px solid var(--hair);border-radius:12px;padding:6px 12px 8px 10px;font:400 13px var(--lq-font)}
+#cw .f13v-p label{font-size:13px;color:var(--ink);min-height:36px}
+#cw .f13v-p input{width:16px;height:16px;accent-color:var(--accent)}
+#cw .f13v-p .f13v-r{font:400 13px var(--lq-font);color:var(--ink-dim);border:1px solid var(--hair-strong);border-radius:8px;padding:6px 12px}
+/* the shared view-menu block writes a "◐ view" glyph label; show a drawn icon and "View" instead */
+#cw .f13v>button{font-size:0}
+#cw .f13v>button::before{content:'';width:16px;height:16px;flex:0 0 auto;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z'/%3E%3Ccircle cx='8' cy='8' r='2'/%3E%3C/svg%3E") center/16px 16px no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z'/%3E%3Ccircle cx='8' cy='8' r='2'/%3E%3C/svg%3E") center/16px 16px no-repeat}
+#cw .f13v>button::after{content:'View';font:500 13px var(--lq-font)}
+/* status, indicators, quality (stage 4 removes the quality control) */
+#status{position:absolute;left:10px;bottom:62px;max-width:calc(100% - 20px);padding:6px 10px;background:oklch(0.13 0.012 265 / 0.82);border:1px solid var(--hair);border-radius:10px;font-size:13px;color:var(--ink-dim);pointer-events:none;z-index:10;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#status.err{color:var(--danger)}
+#indicators{position:absolute;top:10px;right:10px;display:none;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;z-index:10}
+.ind-pill{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;background:oklch(0.13 0.012 265 / 0.82);border:1px solid var(--hair);border-radius:999px;font-size:11px;white-space:nowrap;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.ind-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;background:var(--ok)}
+.ind-label{color:var(--ink-faint);text-transform:uppercase;letter-spacing:0.06em}
+.ind-val{color:var(--ok);font-size:11px}
+#qualityOverlay{position:absolute;bottom:10px;right:10px;display:none;align-items:center;gap:2px;padding:0 4px 0 6px;height:40px;z-index:14;background:oklch(0.13 0.012 265 / 0.82);border:1px solid var(--hair);border-radius:12px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#qualityOverlay .q-btn{position:relative;min-width:44px;height:30px;padding:0 8px;background:transparent;color:var(--ink-dim);border:1px solid transparent;border-radius:8px;font:600 13px/1 var(--lq-font);transition:color .15s var(--ease),border-color .15s var(--ease),background .15s var(--ease)}
+#qualityOverlay .q-btn::after{content:'';position:absolute;left:0;right:0;top:-8px;bottom:-8px}
+#qualityOverlay .q-btn:hover{color:var(--ink)}
+#qualityOverlay .q-btn.active{color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft)}
+
+/* ── Header (shared F13LD markup, restyled to tokens) ── */
+.f13ld-header{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border-bottom:1px solid var(--hair);padding:0 14px;padding-top:env(safe-area-inset-top);min-height:48px;flex:0 0 auto;font-family:'Exo 2',system-ui,sans-serif;position:relative;z-index:60}
 .fh-left{display:flex;align-items:center;gap:10px}
-.fh-brand{display:flex;align-items:center;gap:8px;text-decoration:none}
+.fh-brand{position:relative;display:flex;align-items:center;gap:8px;text-decoration:none}
+.fh-brand::after{content:'';position:absolute;left:-4px;right:-4px;top:-10px;bottom:-10px}
+.fh-right .f13ldq-caret::after{left:-8px;right:-8px}
 .fh-wordmark{font-size:17px;font-weight:700;letter-spacing:0.1em;line-height:1}
-.fh-divider{width:0.5px;height:24px;background:#1a2a1a}
-.fh-tool-name{font-size:15px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;line-height:1}
-.fh-right{display:flex;align-items:center;gap:10px}
-.fh-version{font-size:10px;color:#2a3a2a;letter-spacing:0.1em;font-family:'Exo 2',system-ui,sans-serif}
+.fh-divider{width:1px;height:24px;background:var(--hair)}
+.fh-tool-name{font-size:15px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;line-height:1;color:var(--family)}
+.fh-right{display:flex;align-items:center;gap:8px}
+.fh-version{font-size:11px;color:var(--ink-faint);letter-spacing:0.08em;font-family:'Exo 2',system-ui,sans-serif}
 .fh-icon{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.fh-mesh-btn{font-size:11px;padding:4px 12px;border:0.5px solid #1D9E75;border-radius:20px;background:rgba(29,158,117,0.08);color:#1D9E75;cursor:pointer;font-family:inherit;font-weight:600;white-space:nowrap;transition:background 0.15s}
-.fh-mesh-btn:hover{background:rgba(29,158,117,0.18)}
-/* ── Header handoff buttons (same in every F13LD design tool) ──
-   Short labels so they fit on phones; each tooltip carries the full name.
-   Queue's ▾ (pick which queue) is joined to the Queue pill as one split control. */
+.fh-mesh-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--hair-strong);border-radius:999px;background:var(--card);color:var(--ink-dim);font:500 13px var(--lq-font);white-space:nowrap;transition:color .15s var(--ease),border-color .15s var(--ease),background .15s var(--ease)}
+.fh-mesh-btn:hover{color:var(--ink);border-color:var(--ink-faint)}
+.fh-mesh-btn::after{content:'';position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+/* Queue button comes from the external queue client: its icon is a drawn SVG mask, so it survives text changes */
+.f13ldq-main::before,#f13ldq-fallback::before{content:'';width:16px;height:16px;flex:0 0 auto;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M2.5 4h8M2.5 8h8M2.5 12h4.5M12.5 9.5v5M10 12h5'/%3E%3C/svg%3E") center/16px 16px no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M2.5 4h8M2.5 8h8M2.5 12h4.5M12.5 9.5v5M10 12h5'/%3E%3C/svg%3E") center/16px 16px no-repeat}
 .fh-right .f13ldq-split{gap:0}
-.fh-right .f13ldq-split .f13ldq-main{border-radius:20px 0 0 20px;border-right:none;padding-right:9px}
-.fh-right .f13ldq-split .f13ldq-caret{border-radius:0 20px 20px 0;padding-left:7px;padding-right:8px;border-left:0.5px solid rgba(29,158,117,0.4)}
-/* Phones: brand + help/version/icon on the top row; Queue, Mesh and Lab share
+.fh-right .f13ldq-split .f13ldq-main{border-radius:999px 0 0 999px;border-right:none;padding-right:9px}
+.fh-right .f13ldq-split .f13ldq-caret{border-radius:0 999px 999px 0;padding-left:8px;padding-right:9px;border-left:1px solid var(--hair-strong);font-size:0}
+.fh-right .f13ldq-split .f13ldq-caret::before{content:'';width:12px;height:12px;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E") center/12px 12px no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E") center/12px 12px no-repeat}
+.hdr-msg{position:absolute;right:12px;top:calc(100% + 8px);max-width:min(340px,calc(100vw - 24px));padding:10px 12px;background:var(--card);border:1px solid var(--hair-strong);border-radius:12px;color:var(--ink);font:400 13px/1.45 var(--lq-font);box-shadow:0 8px 24px oklch(0 0 0 / 0.4);z-index:70}
+.hdr-msg[hidden]{display:none}
+.hdr-msg-act{position:relative;margin:0;padding:0;border:0;background:none;color:var(--accent);font:600 13px/1.45 var(--lq-font);cursor:pointer}
+.hdr-msg-note{margin-top:4px;color:var(--ink-dim)}
+/* help system (engine untouched): bigger hit areas and type ≥ 11px, tool-side */
+.f13ld-header .f13h-trigger{position:relative;width:32px;height:32px;font-size:15px;border:1px solid var(--hair-strong);color:var(--ink-dim)}
+.f13ld-header .f13h-trigger::after{content:'';position:absolute;inset:-7px}
+body .f13h-i{position:relative;width:18px;height:18px;font-size:11px;border-width:1px}
+body .f13h-i::after{content:'';position:absolute;inset:-14px}
+body .f13h-head h2 span,body .f13h-range,body .f13h-section-t,body .f13h-tut{font-size:11px}
+body .f13h-tag{font-size:11px;width:44px;letter-spacing:0.04em}
+body .f13h-line{font-size:13px}
+body .f13h-intro{font-size:13px}
+body .f13h-name{font-size:13px}
+body .f13h-close{width:44px;height:44px;font-size:0}
+body .f13h-close::before{content:'';width:16px;height:16px;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M3.5 3.5l9 9M12.5 3.5l-9 9'/%3E%3C/svg%3E") center/16px 16px no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M3.5 3.5l9 9M12.5 3.5l-9 9'/%3E%3C/svg%3E") center/16px 16px no-repeat}
+body .f13h-drawer{top:var(--hdr-h);max-height:calc(100dvh - var(--hdr-h) - 16px)}
+.f13h-drawer .f13h-card-h .f13w-show{margin-left:auto}
+
+/* Phones (header): brand + help/version/icon on the top row; Queue, Mesh and Lab share
    one row underneath (the ::after is a zero-height line break between them). */
 @media (max-width:560px){
-  .f13ld-header{flex-wrap:wrap;height:auto;padding:8px 12px 10px;row-gap:0;column-gap:8px}
+  .f13ld-header{flex-wrap:wrap;padding:8px 12px 10px;padding-top:calc(8px + env(safe-area-inset-top));row-gap:0;column-gap:8px}
   .f13ld-header::after{content:'';order:1;flex:0 0 100%;height:0}
   .fh-right{display:contents}
   .fh-left{order:0;margin-right:auto}
-  .f13ld-header .f13h-trigger,.fh-version,.fh-icon{order:1}
+  .f13ld-header .f13h-trigger,.fh-version,.fh-icon,#w-recipe{order:1}
   .fh-right .fh-mesh-btn,.fh-right .f13ldq-split{order:2;margin-top:8px}
-  .fh-mesh-btn{flex:1 1 0;min-width:0;text-align:center;padding:7px 6px}
+  .fh-mesh-btn{flex:1 1 0;min-width:0;height:36px;padding:0 6px}
   .fh-right .f13ldq-split{flex:1.4 1 0;min-width:0;display:flex}
   .fh-right .f13ldq-split .f13ldq-main{flex:1 1 0;margin-top:0}
-  .fh-right .f13ldq-split .f13ldq-caret{flex:0 0 26px;padding:7px 0;margin-top:0}
+  .fh-right .f13ldq-split .f13ldq-caret{flex:0 0 30px;padding:0;margin-top:0}
 }
 
-#axisCanvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:12;display:none}
-.clip-pill{background:rgba(6,8,15,0.85);color:#555;border:0.5px solid #2a2a3a;border-radius:5px;font-size:11px;font-weight:600;letter-spacing:0.04em;padding:4px 9px;cursor:pointer;transition:color 0.15s,border-color 0.15s;font-family:inherit;line-height:1}
+/* ── Phone / narrow (< 900px): viewer on top, controls in a draggable bottom sheet ── */
+@media (max-width:899px){
+  #main{display:block;position:relative}
+  #viewPane{height:calc(100dvh - var(--hdr-h) - var(--peek))}
+  #ctrlPane{position:fixed;left:0;right:0;bottom:0;z-index:50;height:var(--sheet-h,var(--peek));max-height:calc(100dvh - var(--hdr-h));
+    display:flex;flex-direction:column;border-left:none;border-radius:18px 18px 0 0;
+    box-shadow:0 -1px 0 var(--hair-strong),0 -12px 32px oklch(0 0 0 / 0.35);transition:height .26s var(--ease)}
+  #ctrlPane.dragging{transition:none}
+  #sectionsRail{display:none}
+  #sheetHandle{display:flex;flex:0 0 22px;align-items:center;justify-content:center;position:relative;touch-action:none;cursor:grab;background:none;border:0;width:100%}
+  #sheetHandle::before{content:'';width:36px;height:4px;border-radius:2px;background:var(--hair-strong)}
+  #sheetHandle::after{content:'';position:absolute;left:0;right:0;top:-12px;bottom:-10px}
+  #ctrlScroll{flex:1 1 auto;padding:0 16px}
+  .sec{padding:6px 0 20px}
+  #sectionsBar{display:block;flex:0 0 auto;border-top:1px solid var(--hair);padding-bottom:env(safe-area-inset-bottom);background:var(--panel)}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-duration:0s !important;animation-duration:0s !important}
+}
+/* fallback section tabs (the liquid rail / tab bar from the widget stage replace these; also the no-WebGL path) */
+.sb-fallback{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.sb-fallback button{min-height:52px;background:none;border:0;color:var(--ink-faint);font-size:13px;font-weight:500}
+.sb-fallback button.on{color:var(--accent)}
+/* desktop rail fallback: one drawn icon per section */
+.sb-fallback.sr-fb{grid-auto-flow:row;grid-auto-columns:auto;padding:14px 6px;gap:4px}
+.sb-fallback.sr-fb button{min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px}
+.sb-fallback.sr-fb button.on{background:var(--accent-soft)}
+.sb-fallback.sr-fb button:hover{color:var(--ink)}
+#w-recipe:empty,#w-mode:empty,#w-run:empty,#w-clip:empty,#w-flip:empty{display:none}
+
+/* ── F13LD.noise · sections ── */
+.sec .sc-group{margin-bottom:6px}
+.sec .sc-group.sl{margin:2px 0 6px}
+.sc-group>select{flex:1 1 0;min-width:0;width:auto}
+#grp-noise,#grp-mode,#distanceMetricControl{margin-bottom:12px}
+.field-note{font-size:13px;color:var(--ink-faint);line-height:1.5;margin:0 0 10px}
+/* topology: segmented strip (native buttons until the widget stage) */
+#grp-mode>label{min-width:52px}
+.mode-strip{flex:1;min-width:0;display:flex;gap:2px;padding:3px;background:var(--input);border-radius:13px}
+.mode-btn{position:relative;flex:1 1 0;min-width:0;height:38px;padding:0 6px;border:0;border-radius:10px;background:transparent;color:var(--ink-dim);font-size:13px;font-weight:500;white-space:nowrap;transition:background .18s var(--ease),color .18s var(--ease)}
+.mode-btn::after{content:'';position:absolute;left:0;right:0;top:-3px;bottom:-3px}
+.mode-btn:hover{color:var(--ink)}
+.mode-btn.active{background:var(--accent);color:var(--accent-ink)}
+#flipRow>label{margin-right:auto}
+
+/* ── Analyze ── */
+.homo-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.homo-controls .sc-group{flex-direction:column;align-items:stretch;gap:4px;margin-bottom:0}
+.homo-controls .sc-group>label{font-size:11px;color:var(--ink-faint)}
+.homo-controls select,.homo-controls input[type=number]{width:100%;flex:none}
+#runHomoBtn{width:100%;height:44px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-size:15px;font-weight:600;transition:filter .15s var(--ease),transform .1s var(--ease)}
+#runHomoBtn:hover{filter:brightness(1.06)}
+#runHomoBtn:active{transform:scale(0.985)}
+#runHomoBtn:disabled{opacity:0.55;cursor:default;transform:none}
+#homoStatus{font:400 11px/1.4 var(--lq-mono);color:var(--ink-dim);margin:8px 0;min-height:15px}
+#homoResults{display:none}
+#homoMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
+#homoMetrics>.metric:last-child:nth-child(3n+1){grid-column:1/-1}
+.metric{background:var(--card);border-radius:10px;padding:8px 6px;text-align:center;min-width:0}
+.metric .mv{font:500 20px/1.2 var(--lq-mono);color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.metric .ml{font-size:11px;color:var(--ink-dim);margin-top:2px}
+.metric .mu{font-size:11px;color:var(--ink-faint)}
+.viz-card{background:var(--card);border-radius:12px;padding:10px;margin-bottom:8px}
+.viz-title{font-size:11px;color:var(--ink-faint);margin-bottom:6px}
+#ellcv-wrap{position:relative;width:100%;max-width:244px;padding-bottom:min(100%,244px);margin:0 auto}
+#ellcv-wrap canvas{position:absolute;top:0;left:0;width:100%;height:100%;border-radius:4px;display:block}
+.zener-row{display:flex;align-items:center;gap:6px;margin:8px 0 4px}
+.zener-k{font-size:13px;color:var(--ink-dim)}
+#zener-val{font:500 15px var(--lq-mono);color:var(--ink-dim);min-width:32px}
+#zener-label{font-size:13px;color:var(--ink-faint);flex:1;text-align:right}
+.zener-track{position:relative;height:5px;background:var(--input);border-radius:3px;margin-bottom:4px}
+.zener-ends{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-dim);font-weight:500}
+.method-note{display:flex;gap:6px;align-items:flex-start;font-size:11px;color:var(--ink-faint);margin-top:10px;line-height:1.5;border-top:1px solid var(--hair);padding-top:8px}
+.method-note .ic{margin-top:2px;color:var(--warn)}
+.ghost-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;background:none;border:1px solid var(--hair-strong);border-radius:12px;color:var(--ink-dim);font-size:13px;transition:color .15s var(--ease),border-color .15s var(--ease)}
+.ghost-btn:hover{color:var(--ink);border-color:var(--ink-faint)}
+#exportBtn{width:100%;margin-top:12px}
+#exportBtn.has-homog{border-color:var(--accent-line);color:var(--accent)}
+#exportBtn.done{border-color:var(--accent);color:var(--accent)}
+
+/* ── help: "show" jumps from a drawer card to its control ── */
+.f13w-show{position:relative;margin-left:auto;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:1px solid var(--hair-strong);border-radius:999px;background:none;color:var(--ink-dim);font:500 11px var(--lq-font);cursor:pointer}
+.f13w-show::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,44px);height:44px;transform:translate(-50%,-50%)}
+.f13w-show:hover{color:var(--accent);border-color:var(--accent-line)}
+.f13w-flash{border-radius:12px;animation:f13wFlash 1.4s var(--ease)}
+@keyframes f13wFlash{0%,60%{box-shadow:0 0 0 2px var(--accent-line),0 0 0 6px var(--accent-soft)}100%{box-shadow:0 0 0 0 transparent}}
 </style>
 </head>
 <body>
 
-<div id="container">
+<div id="app">
   <div class="f13ld-header">
   <div class="fh-left">
     <a class="fh-brand" href="https://f13ld.app" target="_blank">
@@ -117,11 +323,12 @@ input[type=number]{font-size:12px;padding:2px 4px;background:#1a1a2e;border:0.5p
       <div class="fh-wordmark"><span style="color:#1D9E75">F</span><span style="color:#c8f542">1</span><span style="color:#c8f542">3</span><span style="color:#1D9E75">LD</span></div>
     </a>
     <div class="fh-divider"></div>
-    <div class="fh-tool-name" style="color:#712B13">NOISE</div>
+    <div class="fh-tool-name">NOISE</div>
   </div>
   <div class="fh-right">
-    <button class="fh-mesh-btn" onclick="openInMesh()" title="Open in F13LD.mesh — build a watertight, printable 3MF" aria-label="Open in F13LD.mesh">⬡ Mesh</button>
-    <button class="fh-mesh-btn" onclick="openInLab()" title="Open in F13LD.lab — homogenize in the validated FFT solver" aria-label="Open in F13LD.lab">▦ Lab</button>
+    <div id="w-recipe"></div>
+    <button class="fh-mesh-btn" data-native="send" onclick="openInMesh()" title="Open in F13LD.mesh — build a watertight, printable 3MF" aria-label="Open in F13LD.mesh"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6l5.5 3.2v6.4L8 14.4 2.5 11.2V4.8z"/><path d="M8 8v6.4M8 8L2.5 4.8M8 8l5.5-3.2"/></svg><span>Mesh</span></button>
+    <button class="fh-mesh-btn" data-native="send" onclick="openInLab()" title="Open in F13LD.lab — homogenize in the validated FFT solver" aria-label="Open in F13LD.lab"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.2 1.8h3.6M6.7 1.8v4.4L2.9 12.6a1.2 1.2 0 0 0 1 1.8h8.2a1.2 1.2 0 0 0 1-1.8L9.3 6.2V1.8"/><path d="M4.6 10h6.8"/></svg><span>Lab</span></button>
     <span class="fh-version">v0.12.0</span>
     <div class="fh-icon" style="background:#FAECE7">
       <svg width="18" height="18" viewBox="0 0 40 40">
@@ -132,222 +339,245 @@ input[type=number]{font-size:12px;padding:2px 4px;background:#1a1a2e;border:0.5p
       </svg>
     </div>
   </div>
+  <div class="hdr-msg" id="hdrMsg" role="status" aria-live="polite" hidden></div>
 </div>
-  <div id="cw">
-    <canvas id="glCanvas" style="display:none;"></canvas>
-    <canvas id="axisCanvas"></canvas>
-    <div id="status">Ready</div>
-    <div id="clipOverlay" style="position:absolute;bottom:10px;left:10px;display:flex;gap:6px;z-index:13">
-      <button class="clip-pill" id="clipPillX" onclick="onClipPill(1)">X</button>
-      <button class="clip-pill" id="clipPillY" onclick="onClipPill(2)">Y</button>
-      <button class="clip-pill" id="clipPillZ" onclick="onClipPill(3)">Z</button>
-    </div>
-    <div id="indicators">
-      <div class="ind-pill">
-        <div class="ind-dot" id="dotNoise" style="background:#22d3ee"></div>
-        <span class="ind-label">noise</span>
-        <span id="labelNoise" style="color:#22d3ee;font-size:10px">ready</span>
-      </div>
-      <div class="ind-pill">
-        <div class="ind-dot" id="dotShader" style="background:#22d3ee"></div>
-        <span class="ind-label">preview</span>
-        <span id="labelShader" style="color:#22d3ee;font-size:10px">ready</span>
-      </div>
-    </div>
-    <div id="qualityOverlay">
-      <button id="btnQLow"  onclick="onQualityChange('low')" title="Preview resolution 96³">Low</button>
-      <button id="btnQMed"  class="active" onclick="onQualityChange('medium')" title="Preview resolution 144³">Med</button>
-      <button id="btnQHigh" onclick="onQualityChange('high')" title="Preview resolution 192³">High</button>
-    </div>
-  </div>
-  <div id="panel">
 
-    <!-- Noise field -->
-    <div style="margin-bottom:8px">
-      <div class="sec-lbl">noise field</div>
-      <select id="noiseType" onchange="onNoiseTypeChange()">
-        <option value="simplex">Simplex</option>
-        <option value="cellular">Cellular (F2-F1)</option>
-        <option value="fbm">FBM (Fractal)</option>
-        <option value="ridged">Ridged FBM</option>
-        <option value="billow">Billow</option>
-        <option value="warp">Domain Warped</option>
-        <option value="veined">Veined</option>
-        <option value="curl">Curl</option>
-        <option value="foam">Foam (Cellular F2)</option>
-        <option value="strut">Strut Network</option>
-      </select>
-    </div>
-
-    <div class="sc-group" id="distanceMetricControl" style="display:none;">
-      <label>distance</label>
-      <select id="distanceMetric" onchange="regenerate()" style="flex:1;width:auto">
-        <option value="euclidean">Euclidean</option>
-        <option value="manhattan">Manhattan</option>
-        <option value="chebyshev">Chebyshev</option>
-      </select>
-    </div>
-    <div class="sc-group" id="jitterControl" style="display:none;">
-      <label>cell jitter</label>
-      <input type="range" id="jitter" min="0" max="1" step="0.05" value="0.6" oninput="onParamChange(this,'jitterValue')">
-      <span class="sv" id="jitterValue">0.60</span>
-    </div>
-
-    <div class="sc-group">
-      <label>frequency</label>
-      <input type="range" id="frequency" min="0.01" max="1.0" step="0.01" value="0.30" oninput="onParamChange(this,'freqValue')">
-      <span class="sv" id="freqValue">0.30</span>
-    </div>
-    <div class="sc-group">
-      <label>random seed</label>
-      <input type="range" id="seed" min="0" max="999" step="1" value="0" oninput="onParamChange(this,'seedValue')">
-      <span class="sv" id="seedValue">0</span>
-    </div>
-
-    <div class="sec-lbl" style="margin-top:8px">axis scaling</div>
-    <div class="sc-group">
-      <label>scale X</label>
-      <input type="range" id="scaleX" min="0.25" max="4.0" step="0.05" value="1.0" oninput="onParamChange(this,'scaleXValue')">
-      <span class="sv" id="scaleXValue">1.00</span>
-    </div>
-    <div class="sc-group">
-      <label>scale Y</label>
-      <input type="range" id="scaleY" min="0.25" max="4.0" step="0.05" value="1.0" oninput="onParamChange(this,'scaleYValue')">
-      <span class="sv" id="scaleYValue">1.00</span>
-    </div>
-    <div class="sc-group">
-      <label>scale Z</label>
-      <input type="range" id="scaleZ" min="0.25" max="4.0" step="0.05" value="1.0" oninput="onParamChange(this,'scaleZValue')">
-      <span class="sv" id="scaleZValue">1.00</span>
-    </div>
-
-    <div class="sc-group" id="octavesControl" style="display:none;">
-      <label>octaves</label>
-      <input type="range" id="octaves" min="1" max="8" step="1" value="4" oninput="onParamChange(this,'octavesValue')">
-      <span class="sv" id="octavesValue">4</span>
-    </div>
-    <div class="sc-group" id="lacunarityControl" style="display:none;">
-      <label>lacunarity</label>
-      <input type="range" id="lacunarity" min="1.5" max="3.0" step="0.1" value="2.0" oninput="onParamChange(this,'lacunarityValue')">
-      <span class="sv" id="lacunarityValue">2.00</span>
-    </div>
-    <div class="sc-group" id="gainControl" style="display:none;">
-      <label>gain</label>
-      <input type="range" id="gain" min="0.1" max="0.9" step="0.05" value="0.5" oninput="onParamChange(this,'gainValue')">
-      <span class="sv" id="gainValue">0.50</span>
-    </div>
-    <div class="sc-group" id="warpControl" style="display:none;">
-      <label>warp strength</label>
-      <input type="range" id="warpStrength" min="0" max="3" step="0.1" value="1.0" oninput="onParamChange(this,'warpValue')">
-      <span class="sv" id="warpValue">1.00</span>
-    </div>
-    <div class="field-note" id="warpNote" style="display:none">Displacement uses the first 2 octaves; the rest add surface detail.</div>
-    <div class="field-note" id="detailNote" style="display:none">Finest octaves are smaller than the preview resolution — Mesh and Lab still build them.</div>
-    <div class="sc-group" id="curlStepControl" style="display:none;">
-      <label>curl step</label>
-      <input type="range" id="curlStep" min="0.05" max="0.5" step="0.01" value="0.10" oninput="onParamChange(this,'curlStepValue')">
-      <span class="sv" id="curlStepValue">0.10</span>
-    </div>
-    <div class="sc-group" id="potScaleControl" style="display:none;">
-      <label>potential scale</label>
-      <input type="range" id="potentialScale" min="0.5" max="3.0" step="0.1" value="1.0" oninput="onParamChange(this,'potScaleValue')">
-      <span class="sv" id="potScaleValue">1.00</span>
-    </div>
-    <div class="sc-group" id="veinTurbControl" style="display:none;">
-      <label>vein turbulence</label>
-      <input type="range" id="veinTurb" min="0" max="8" step="0.1" value="3.0" oninput="onParamChange(this,'veinTurbValue')">
-      <span class="sv" id="veinTurbValue">3.00</span>
-    </div>
-    <div class="sc-group" id="veinFreqControl" style="display:none;">
-      <label>vein frequency</label>
-      <input type="range" id="veinFreq" min="1" max="8" step="0.1" value="3.0" oninput="onParamChange(this,'veinFreqValue')">
-      <span class="sv" id="veinFreqValue">3.00</span>
-    </div>
-    <hr class="divider">
-
-    <!-- Scaffold geometry -->
-    <div class="sec-lbl">scaffold geometry</div>
-
-    <div class="surf-controls" style="margin-bottom:18px">
-      <div class="sc-group" style="margin-bottom:0">
-        <label>topology</label>
-        <div class="mode-strip">
-          <button class="mode-btn active" id="btnSheet" onclick="onTopologyToggle('sheet')">Sheet</button>
-          <button class="mode-btn" id="btnHalf" onclick="onTopologyToggle('half')">Half-solid</button>
-          <button class="mode-btn" id="btnSolid" onclick="onTopologyToggle('solid')">Solid</button>
+<div id="main">
+  <!-- Viewer pane: fills the left side on desktop, the top on phones -->
+  <section id="viewPane" aria-label="3D view">
+    <div id="cw">
+      <canvas id="glCanvas" style="display:none;"></canvas>
+      <canvas id="axisCanvas"></canvas>
+      <div id="status" role="status">Ready</div>
+      <div class="vw-bl">
+        <div id="w-clip"></div>
+        <div id="clipOverlay" data-native="clip" role="group" aria-label="Clip plane">
+          <span class="clip-lbl">clip</span>
+          <button class="clip-pill hit" id="clipPillX" onclick="onClipPill(1)" aria-pressed="false" aria-label="Clip along X">X</button>
+          <button class="clip-pill hit" id="clipPillY" onclick="onClipPill(2)" aria-pressed="false" aria-label="Clip along Y">Y</button>
+          <button class="clip-pill hit" id="clipPillZ" onclick="onClipPill(3)" aria-pressed="false" aria-label="Clip along Z">Z</button>
         </div>
       </div>
-      <div id="flipRow" style="display:none;margin-top:8px;width:100%">
-        <button id="flipBtn" onclick="onFlipHalf()">
-          <span id="flipGlyph">&#9680;</span>
-          <span>flip side</span>
-        </button>
-      </div>
-    </div>
-
-    <div class="sc-group">
-      <label>center</label>
-      <input type="range" id="isoLevel" min="-1" max="1" step="0.01" value="0" oninput="onParamChange(this,'isoValue')">
-      <span class="sv" id="isoValue">0.00</span>
-    </div>
-    <div class="sc-group">
-      <label>half-width</label>
-      <input type="range" id="thickness" min="0.01" max="0.5" step="0.01" value="0.15" oninput="onParamChange(this,'thicknessValue')">
-      <span class="sv" id="thicknessValue">0.15</span>
-    </div>
-    <hr class="divider">
-
-    <!-- Homogenization -->
-    <div class="sec-lbl">homogenization (MIL-HS)</div>
-    <div class="homo-controls">
-      <label>grid
-        <select id="homoGrid" style="width:70px">
-          <option value="32">32&#179;</option>
-          <option value="48" selected>48&#179;</option>
-          <option value="64">64&#179;</option>
-        </select>
-      </label>
-      <label>E_s (GPa) <input type="number" id="homoEs" value="100" min="1" max="1000" step="10"></label>
-      <label>&#957; <input type="number" id="homoNu" value="0.3" min="0" max="0.49" step="0.01"></label>
-      <button id="runHomoBtn" onclick="onRunHomogenization()">Run homogenization</button>
-    </div>
-    <div id="homoStatus" style="font-size:11px;color:#555;margin-bottom:7px;min-height:15px"></div>
-    <div id="homoResults" style="display:none;margin-bottom:8px">
-      <!-- Metric cards — 4 column grid -->
-      <div id="homoMetrics" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px"></div>
-      <!-- Zener bar + ellipsoid side by side -->
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
-        <!-- Zener A bar -->
-        <div style="background:#0e0e1a;border:0.5px solid #2a2a3a;border-radius:8px;padding:7px 8px">
-          <div style="font-size:10px;color:#555;margin-bottom:5px">directional stiffness</div>
-          <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
-            <div style="font-size:11px;color:#555">A =</div>
-            <div id="zener-val" style="font-size:15px;font-weight:500;color:#888">—</div>
-            <div id="zener-label" style="font-size:10px;color:#555;flex:1;text-align:right">—</div>
-          </div>
-          <div style="position:relative;height:5px;background:#1a1a2a;border-radius:3px;margin-bottom:3px">
-            <div style="position:absolute;left:0;top:0;bottom:0;width:100%;border-radius:3px;background:linear-gradient(90deg,#e879f9 0%,#555 40%,#555 60%,#22d3ee 100%);opacity:0.4"></div>
-            <div style="position:absolute;left:40%;top:-1px;width:1px;height:7px;background:#555;opacity:0.8"></div>
-            <div id="zener-marker" style="position:absolute;top:-2px;width:2px;height:9px;background:#e0e0ff;border-radius:1px;left:40%;transition:left 0.4s"></div>
-          </div>
-          <div style="display:flex;justify-content:space-between;font-size:10px;color:#555">
-            <span>axial</span><span>A=1</span><span>diagonal</span>
-          </div>
+      <div id="indicators">
+        <div class="ind-pill">
+          <div class="ind-dot" id="dotNoise"></div>
+          <span class="ind-label">noise</span>
+          <span class="ind-val" id="labelNoise">ready</span>
         </div>
-        <!-- Stiffness ellipsoid — padding-bottom trick forces square at any width -->
-        <div style="background:#0e0e1a;border:0.5px solid #2a2a3a;border-radius:8px;padding:6px">
-          <div style="font-size:10px;color:#555;margin-bottom:4px">stiffness ellipsoid</div>
-          <div id="ellcv-wrap" style="position:relative;width:100%;padding-bottom:100%">
-            <canvas id="ellcv" style="position:absolute;top:0;left:0;width:100%;height:100%;border-radius:4px;display:block"></canvas>
-          </div>
+        <div class="ind-pill">
+          <div class="ind-dot" id="dotShader"></div>
+          <span class="ind-label">preview</span>
+          <span class="ind-val" id="labelShader">ready</span>
         </div>
       </div>
-      <div style="font-size:10px;color:#444;line-height:1.5">&#9888; Statistical homogeneity assumed — noise is not periodic. Higher frequency improves convergence.</div>
+      <div id="qualityOverlay" role="group" aria-label="Preview quality">
+        <button class="q-btn" id="btnQLow" onclick="onQualityChange('low')" title="Preview resolution 96³">Low</button>
+        <button class="q-btn active" id="btnQMed" onclick="onQualityChange('medium')" title="Preview resolution 144³">Med</button>
+        <button class="q-btn" id="btnQHigh" onclick="onQualityChange('high')" title="Preview resolution 192³">High</button>
+      </div>
     </div>
-    <button id="exportBtn" onclick="onExportJSON()">Export JSON</button>
+  </section>
 
+  <!-- Control pane: desktop column / phone bottom sheet -->
+  <aside id="ctrlPane" aria-label="Controls">
+    <button id="sheetHandle" type="button" aria-label="Drag to resize the controls"></button>
+    <nav id="sectionsRail" aria-label="Sections">
+      <div class="sb-fallback sr-fb">
+        <button type="button" data-section="field" class="on" title="Field" aria-label="Field"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 9c1.6-4.2 3-4.2 4.5 0s3 4.2 4.5 0 2.6-3.6 4-1.6"/><path d="M1.5 13h13"/></svg></button>
+        <button type="button" data-section="volume" title="Volume" aria-label="Volume"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6l5.5 3.2v6.4L8 14.4 2.5 11.2V4.8z"/><path d="M8 8v6.4M8 8L2.5 4.8M8 8l5.5-3.2"/></svg></button>
+        <button type="button" data-section="cell" title="Cell" aria-label="Cell"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2"/><path d="M8 2v12M2 8h12"/></svg></button>
+        <button type="button" data-section="analyze" title="Analyze" aria-label="Analyze"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 13.5h12"/><path d="M4 13V8M8 13V3M12 13V6"/></svg></button>
+      </div>
+    </nav>
+    <div id="ctrlScroll">
 
-  </div>
+      <!-- 01 Field -->
+      <section class="sec" id="sec-field" data-section="field">
+        <h2 class="sec-h"><span class="sec-n">01</span>Field</h2>
+        <div class="sc-group" id="grp-noise">
+          <label for="noiseType">noise</label>
+          <select id="noiseType" onchange="onNoiseTypeChange()">
+            <option value="simplex">Simplex</option>
+            <option value="cellular">Cellular (F2-F1)</option>
+            <option value="fbm">FBM (Fractal)</option>
+            <option value="ridged">Ridged FBM</option>
+            <option value="billow">Billow</option>
+            <option value="warp">Domain Warped</option>
+            <option value="veined">Veined</option>
+            <option value="curl">Curl</option>
+            <option value="foam">Foam (Cellular F2)</option>
+            <option value="strut">Strut Network</option>
+          </select>
+        </div>
+        <div class="sc-group sl" id="freqControl" data-w-slider="frequency">
+          <label for="frequency">frequency</label>
+          <span class="sv" id="freqValue">0.30</span>
+          <input type="range" id="frequency" min="0.01" max="1.0" step="0.01" value="0.30" oninput="onParamChange(this,'freqValue')">
+        </div>
+        <div class="sc-group sl" id="seedControl" data-w-slider="seed">
+          <label for="seed">random seed</label>
+          <span class="sv" id="seedValue">0</span>
+          <input type="range" id="seed" min="0" max="999" step="1" value="0" oninput="onParamChange(this,'seedValue')">
+        </div>
+
+        <div class="sub-h" id="typeSub" style="display:none">type settings</div>
+        <div class="sc-group" id="distanceMetricControl" style="display:none;">
+          <label for="distanceMetric">distance</label>
+          <select id="distanceMetric" onchange="regenerate()">
+            <option value="euclidean">Euclidean</option>
+            <option value="manhattan">Manhattan</option>
+            <option value="chebyshev">Chebyshev</option>
+          </select>
+        </div>
+        <div class="sc-group sl" id="jitterControl" data-w-slider="jitter" style="display:none;">
+          <label for="jitter">cell jitter</label>
+          <span class="sv" id="jitterValue">0.60</span>
+          <input type="range" id="jitter" min="0" max="1" step="0.05" value="0.6" oninput="onParamChange(this,'jitterValue')">
+        </div>
+        <div class="sc-group sl" id="octavesControl" data-w-slider="octaves" style="display:none;">
+          <label for="octaves">octaves</label>
+          <span class="sv" id="octavesValue">4</span>
+          <input type="range" id="octaves" min="1" max="8" step="1" value="4" oninput="onParamChange(this,'octavesValue')">
+        </div>
+        <div class="sc-group sl" id="lacunarityControl" data-w-slider="lacunarity" style="display:none;">
+          <label for="lacunarity">lacunarity</label>
+          <span class="sv" id="lacunarityValue">2.00</span>
+          <input type="range" id="lacunarity" min="1.5" max="3.0" step="0.1" value="2.0" oninput="onParamChange(this,'lacunarityValue')">
+        </div>
+        <div class="sc-group sl" id="gainControl" data-w-slider="gain" style="display:none;">
+          <label for="gain">gain</label>
+          <span class="sv" id="gainValue">0.50</span>
+          <input type="range" id="gain" min="0.1" max="0.9" step="0.05" value="0.5" oninput="onParamChange(this,'gainValue')">
+        </div>
+        <div class="sc-group sl" id="warpControl" data-w-slider="warpStrength" style="display:none;">
+          <label for="warpStrength">warp strength</label>
+          <span class="sv" id="warpValue">1.00</span>
+          <input type="range" id="warpStrength" min="0" max="3" step="0.1" value="1.0" oninput="onParamChange(this,'warpValue')">
+        </div>
+        <div class="field-note" id="warpNote" style="display:none">Displacement uses the first 2 octaves; the rest add surface detail.</div>
+        <div class="field-note" id="detailNote" style="display:none">Finest octaves are smaller than the preview resolution — Mesh and Lab still build them.</div>
+        <div class="sc-group sl" id="veinTurbControl" data-w-slider="veinTurb" style="display:none;">
+          <label for="veinTurb">vein turbulence</label>
+          <span class="sv" id="veinTurbValue">3.00</span>
+          <input type="range" id="veinTurb" min="0" max="8" step="0.1" value="3.0" oninput="onParamChange(this,'veinTurbValue')">
+        </div>
+        <div class="sc-group sl" id="veinFreqControl" data-w-slider="veinFreq" style="display:none;">
+          <label for="veinFreq">vein frequency</label>
+          <span class="sv" id="veinFreqValue">3.00</span>
+          <input type="range" id="veinFreq" min="1" max="8" step="0.1" value="3.0" oninput="onParamChange(this,'veinFreqValue')">
+        </div>
+        <div class="sc-group sl" id="curlStepControl" data-w-slider="curlStep" style="display:none;">
+          <label for="curlStep">curl step</label>
+          <span class="sv" id="curlStepValue">0.10</span>
+          <input type="range" id="curlStep" min="0.05" max="0.5" step="0.01" value="0.10" oninput="onParamChange(this,'curlStepValue')">
+        </div>
+        <div class="sc-group sl" id="potScaleControl" data-w-slider="potentialScale" style="display:none;">
+          <label for="potentialScale">potential scale</label>
+          <span class="sv" id="potScaleValue">1.00</span>
+          <input type="range" id="potentialScale" min="0.5" max="3.0" step="0.1" value="1.0" oninput="onParamChange(this,'potScaleValue')">
+        </div>
+      </section>
+
+      <!-- 02 Volume -->
+      <section class="sec" id="sec-volume" data-section="volume">
+        <h2 class="sec-h"><span class="sec-n">02</span>Volume</h2>
+        <div class="sc-group" id="grp-mode">
+          <label>topology</label>
+          <div id="w-mode"></div>
+          <div class="mode-strip" data-native="mode" role="radiogroup" aria-label="Topology">
+            <button class="mode-btn active" id="btnSheet" onclick="onTopologyToggle('sheet')" role="radio" aria-checked="true">Sheet</button>
+            <button class="mode-btn" id="btnHalf" onclick="onTopologyToggle('half')" role="radio" aria-checked="false">Half-solid</button>
+            <button class="mode-btn" id="btnSolid" onclick="onTopologyToggle('solid')" role="radio" aria-checked="false">Solid</button>
+          </div>
+        </div>
+        <div class="sc-group" id="flipRow" style="display:none">
+          <label for="flipBtn">flip side</label>
+          <div id="w-flip"></div>
+          <button id="flipBtn" class="sw" type="button" role="switch" aria-checked="false" aria-label="Flip side" onclick="onFlipHalf()"><span class="sw-t"></span></button>
+        </div>
+        <div class="sub-h">level</div>
+        <div class="sc-group sl" id="grp-iso" data-w-slider="isoLevel">
+          <label for="isoLevel">center</label>
+          <span class="sv" id="isoValue">0.00</span>
+          <input type="range" id="isoLevel" min="-1" max="1" step="0.01" value="0" oninput="onParamChange(this,'isoValue')">
+        </div>
+        <div class="sc-group sl" id="grp-thickness" data-w-slider="thickness">
+          <label for="thickness">half-width</label>
+          <span class="sv" id="thicknessValue">0.15</span>
+          <input type="range" id="thickness" min="0.01" max="0.5" step="0.01" value="0.15" oninput="onParamChange(this,'thicknessValue')">
+        </div>
+      </section>
+
+      <!-- 03 Cell -->
+      <section class="sec" id="sec-cell" data-section="cell">
+        <h2 class="sec-h"><span class="sec-n">03</span>Cell</h2>
+        <div class="sub-h">axis scaling</div>
+        <div class="sc-group sl" id="grp-scaleX" data-w-slider="scaleX">
+          <label for="scaleX">scale X</label>
+          <span class="sv" id="scaleXValue">1.00</span>
+          <input type="range" id="scaleX" min="0.25" max="4.0" step="0.05" value="1.0" oninput="onParamChange(this,'scaleXValue')">
+        </div>
+        <div class="sc-group sl" id="grp-scaleY" data-w-slider="scaleY">
+          <label for="scaleY">scale Y</label>
+          <span class="sv" id="scaleYValue">1.00</span>
+          <input type="range" id="scaleY" min="0.25" max="4.0" step="0.05" value="1.0" oninput="onParamChange(this,'scaleYValue')">
+        </div>
+        <div class="sc-group sl" id="grp-scaleZ" data-w-slider="scaleZ">
+          <label for="scaleZ">scale Z</label>
+          <span class="sv" id="scaleZValue">1.00</span>
+          <input type="range" id="scaleZ" min="0.25" max="4.0" step="0.05" value="1.0" oninput="onParamChange(this,'scaleZValue')">
+        </div>
+      </section>
+
+      <!-- 04 Analyze -->
+      <section class="sec" id="sec-analyze" data-section="analyze">
+        <h2 class="sec-h"><span class="sec-n">04</span>Analyze</h2>
+        <div class="homo-controls">
+          <div class="sc-group"><label for="homoGrid">grid</label>
+            <select id="homoGrid">
+              <option value="32">32&#179;</option>
+              <option value="48" selected>48&#179;</option>
+              <option value="64">64&#179;</option>
+            </select></div>
+          <div class="sc-group"><label for="homoEs">E_s (GPa)</label><input type="number" id="homoEs" value="100" min="1" max="1000" step="10" inputmode="decimal"></div>
+          <div class="sc-group"><label for="homoNu">&#957;</label><input type="number" id="homoNu" value="0.3" min="0" max="0.49" step="0.01" inputmode="decimal"></div>
+        </div>
+        <div id="w-run"></div>
+        <button id="runHomoBtn" data-native="run" onclick="onRunHomogenization()">Run homogenization</button>
+        <div id="homoStatus" role="status"></div>
+        <div id="homoResults">
+          <div id="homoMetrics"></div>
+          <div class="viz-card">
+            <div class="viz-title">stiffness ellipsoid</div>
+            <div id="ellcv-wrap"><canvas id="ellcv"></canvas></div>
+            <div class="zener-row">
+              <div class="zener-k">Zener A =</div>
+              <div id="zener-val">—</div>
+              <div id="zener-label">—</div>
+            </div>
+            <div class="zener-track">
+              <div style="position:absolute;inset:0;border-radius:3px;background:linear-gradient(90deg,var(--axis-y) 0%,var(--ink-faint) 40%,var(--ink-faint) 60%,var(--axis-x) 100%);opacity:0.4"></div>
+              <div style="position:absolute;left:40%;top:-1px;width:1px;height:7px;background:var(--ink-faint);opacity:0.8"></div>
+              <div id="zener-marker" style="position:absolute;top:-2px;width:2px;height:9px;background:var(--ink);border-radius:1px;left:40%;transition:left 0.4s"></div>
+            </div>
+            <div class="zener-ends"><span>axial</span><span>A=1</span><span>diagonal</span></div>
+          </div>
+          <div class="method-note"><svg class="ic sm" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6.2 11H1.8z"/><path d="M8 6.5v3.2M8 11.6v.1"/></svg><span>Statistical homogeneity assumed — noise is not periodic. Higher frequency improves convergence.</span></div>
+        </div>
+        <button id="exportBtn" class="ghost-btn" data-native="export" onclick="onExportJSON()">Export JSON</button>
+      </section>
+
+    </div>
+    <nav id="sectionsBar" aria-label="Sections">
+      <div class="sb-fallback">
+        <button type="button" data-section="field" class="on">Field</button>
+        <button type="button" data-section="volume">Volume</button>
+        <button type="button" data-section="cell">Cell</button>
+        <button type="button" data-section="analyze">Analyze</button>
+      </div>
+    </nav>
+  </aside>
+</div>
 </div>
 
 <script>
@@ -478,15 +708,15 @@ var topoMode = 'sheet';
 var halfInvert = false;
 
 // ── Status indicators ─────────────────────────────────────────────────────
-var IND_READY   = '#22d3ee';
-var IND_WORKING = '#facc15';
+var IND_READY   = 'var(--ok)';
+var IND_WORKING = 'var(--warn)';
 function setNoiseStatus(working){
   document.getElementById('dotNoise').style.background  = working ? IND_WORKING : IND_READY;
   document.getElementById('labelNoise').style.color     = working ? IND_WORKING : IND_READY;
   document.getElementById('labelNoise').textContent     = working ? 'computing' : 'ready';
 }
 // Preview pill: 'compiling' | 'baking NN%' | 'ready' | 'error'
-var IND_ERROR = '#ef4444';
+var IND_ERROR = 'var(--danger)';
 function setShaderStatus(state){
   var c=state==='ready'?IND_READY:state==='error'?IND_ERROR:IND_WORKING;
   document.getElementById('dotShader').style.background = c;
@@ -504,16 +734,20 @@ function onTopologyToggle(mode) {
   ['Sheet','Half','Solid'].forEach(function(m){
     var id='btn'+m,active=(mode===m.toLowerCase());
     var el=document.getElementById(id);if(!el)return;
-    el.style.background =active?'#7c6ff7':'transparent';
-    el.style.color      =active?'#fff':'#888';
-    el.style.borderColor=active?'#7c6ff7':'#3a3a5a';
+    el.classList.toggle('active',active);
+    el.setAttribute('aria-checked',active?'true':'false');
   });
   var isHalf=(mode==='half');
   var thEl=document.getElementById('thickness'),thRow=thEl&&thEl.closest('.sc-group');
   if(thRow)thRow.style.display=isHalf?'none':'';
-  document.getElementById('flipRow').style.display=isHalf?'block':'none';
-  if(!isHalf){halfInvert=false;document.getElementById('flipGlyph').classList.remove('flipped');}
+  document.getElementById('flipRow').style.display=isHalf?'':'none';
+  if(!isHalf){halfInvert=false;syncFlip();}
   regenerate();
+}
+function syncFlip(){
+  var b=document.getElementById('flipBtn');
+  b.classList.toggle('on',halfInvert);
+  b.setAttribute('aria-checked',halfInvert?'true':'false');
 }
 
 // ── DeterministicNoise ────────────────────────────────────────────────────
@@ -1327,7 +1561,7 @@ document.getElementById('glCanvas').addEventListener('webglcontextlost',function
   setShaderStatus('error');
   document.getElementById('status').textContent='GPU reset — reload page to recover';
   document.getElementById('status').style.display='block';
-  document.getElementById('status').style.color='#ef4444';
+  document.getElementById('status').classList.add('err');
 });
 
 window.addEventListener('beforeunload',function(){
@@ -1386,7 +1620,7 @@ function drawAxisGizmo(rotMat,canvasW,canvasH,camZoom){
 }
 
 var raymarcher=new Raymarcher(document.getElementById('glCanvas'));
-f13View=f13ViewInit({tool:'noise',host:document.getElementById('cw'),css:'top:64px',canvas:document.getElementById('glCanvas'),redraw:function(){raymarcher._dirty=true;}});
+f13View=f13ViewInit({tool:'noise',host:document.getElementById('cw'),canvas:document.getElementById('glCanvas'),redraw:function(){raymarcher._dirty=true;}});
 
 // Clip-plane handle: projected onto #axisCanvas using the same camera as drawAxisGizmo.
 // Drawn AFTER the gizmo (which sized+cleared the canvas), so it does not clear.
@@ -1437,11 +1671,11 @@ function onClipPill(axis){
   updateClipPills();if(raymarcher)raymarcher._dirty=true;
 }
 function updateClipPills(){
-  var cols={1:'#22d3ee',2:'#e879f9',3:'#facc15'},nm={1:'X',2:'Y',3:'Z'};
+  var nm={1:'X',2:'Y',3:'Z'};
   [1,2,3].forEach(function(a){
     var el=document.getElementById('clipPill'+nm[a]);if(!el)return;
-    if(clipState.axis===a){el.classList.add('active');el.style.color=cols[a];el.style.borderColor=cols[a];}
-    else{el.classList.remove('active');el.style.color='#555';el.style.borderColor='#2a2a3a';}
+    el.classList.toggle('active',clipState.axis===a);
+    el.setAttribute('aria-pressed',clipState.axis===a?'true':'false');
   });
 }
 
@@ -1481,16 +1715,19 @@ function updateControlVisibility(){
   var isRidged=type==='ridged',isBillow=type==='billow',isCurl=type==='curl';
   var isFoam=type==='foam',isStrut=type==='strut',isVeined=type==='veined';
   var needsOctaves=isFBM||isWarp||isRidged||isBillow||isVeined;
-  document.getElementById('octavesControl').style.display=needsOctaves?'block':'none';
-  document.getElementById('lacunarityControl').style.display=needsOctaves?'block':'none';
-  document.getElementById('gainControl').style.display=needsOctaves?'block':'none';
-  document.getElementById('warpControl').style.display=isWarp?'block':'none';
-  document.getElementById('veinTurbControl').style.display=isVeined?'block':'none';
-  document.getElementById('veinFreqControl').style.display=isVeined?'block':'none';
-  document.getElementById('distanceMetricControl').style.display=(isCell||isFoam||isStrut)?'block':'none';
-  document.getElementById('jitterControl').style.display=(isCell||isFoam||isStrut)?'block':'none';
-  document.getElementById('curlStepControl').style.display=isCurl?'block':'none';
-  document.getElementById('potScaleControl').style.display=isCurl?'block':'none';
+  // '' (not 'block') lets the row keep its own layout (flex / grid) from the stylesheet
+  function show(id,on){document.getElementById(id).style.display=on?'':'none';}
+  show('octavesControl',needsOctaves);
+  show('lacunarityControl',needsOctaves);
+  show('gainControl',needsOctaves);
+  show('warpControl',isWarp);
+  show('veinTurbControl',isVeined);
+  show('veinFreqControl',isVeined);
+  show('distanceMetricControl',isCell||isFoam||isStrut);
+  show('jitterControl',isCell||isFoam||isStrut);
+  show('curlStepControl',isCurl);
+  show('potScaleControl',isCurl);
+  show('typeSub',needsOctaves||isCell||isFoam||isStrut||isCurl);
   updateFieldNotes();
 }
 
@@ -1516,6 +1753,7 @@ function updateFieldNotes(){
 function regenerate(){
   clearTimeout(debounceTimer);
   var p=getParams();
+  if(lastHomogResult&&designKey(p)!==designKey(lastHomogResult.params))clearHomogResults();
   if(raymarcher._fieldKey!=null&&noiseFieldKeyOf(p)===raymarcher._fieldKey){raymarcher.setParams(p);return;}
   debounceTimer=setTimeout(function(){
     raymarcher.setParams(getParams());
@@ -1524,7 +1762,7 @@ function regenerate(){
 
 function onFlipHalf(){
   halfInvert=!halfInvert;
-  document.getElementById('flipGlyph').classList.toggle('flipped',halfInvert);
+  syncFlip();
   regenerate();
 }
 function onNoiseTypeChange(){updateControlVisibility();regenerate();}
@@ -1587,7 +1825,7 @@ function buildStiffFrag(Ex,Ey,Ez,Gxy,nu){
   var zl=document.getElementById('zener-label');
   if(zv){zv.textContent=A.toFixed(3);}
   if(zm){var Aclamp=Math.min(Math.max(A,0.3),2.5);zm.style.left=((Aclamp-0.3)/(2.5-0.3)*100).toFixed(1)+'%';}
-  var Acol=A<0.8?'#e879f9':A<1.2?'#888':A<2.0?'#22d3ee':'#aaff00';
+  var Acol=A<0.8?'var(--axis-y)':A<1.2?'var(--ink-dim)':A<2.0?'var(--axis-x)':'var(--lime)';
   var Albl=A<0.7?'strongly axial':A<0.9?'axial dominant':A<1.1?'near-isotropic':A<1.5?'diagonal dominant':'strongly diagonal';
   if(zv)zv.style.color=Acol;
   if(zl){zl.textContent=Albl;zl.style.color=Acol;}
@@ -1696,6 +1934,24 @@ function drawStiffnessSurface(){
 // ── Homogenization ────────────────────────────────────────────────────────
 var lastHomogResult=null;
 
+// Results belong to the design they were computed for. Any design change after a
+// run (field, scales, topology, level, flip) clears them, so the panel and the
+// export never carry numbers for an older shape. The preview quality is not part
+// of the design.
+function designKey(p){
+  var q={};for(var k in p){if(k!=='quality')q[k]=p[k];}
+  return JSON.stringify(q);
+}
+function clearHomogResults(){
+  lastHomogResult=null;
+  document.getElementById('homoResults').style.display='none';
+  document.getElementById('homoStatus').textContent='';
+  var btn=document.getElementById('exportBtn');
+  btn.textContent='Export JSON';
+  btn.classList.remove('has-homog','done');
+  if(window.F13UI&&F13UI.onAnalyze)try{F13UI.onAnalyze('stale');}catch(e){}
+}
+
 // v0.12.0: the same 32³ normalization the preview and the export use (was a
 // separate 16³ scan, so the reported volume fraction could differ from the part).
 function homoPrepass(params){
@@ -1761,25 +2017,25 @@ function runNoiseHomogenization(params,N,Es,nu){
 
 function displayHomoResults(res,N,Es){
   function card(label,value,unit,color){
-    return '<div style="background:#0e0e1a;border:0.5px solid #2a2a3a;border-radius:8px;padding:7px 8px;text-align:center">'
-      +'<div style="font-size:15px;font-weight:500;color:'+(color||'#e0e0ff')+'">'+value+'</div>'
-      +'<div style="font-size:10px;color:#555;margin-top:1px">'+label+(unit?' <span style="color:#888">'+unit+'</span>':'')+'</div>'
+    return '<div class="metric">'
+      +'<div class="mv"'+(color?' style="color:'+color+'"':'')+'>'+value+'</div>'
+      +'<div class="ml">'+label+(unit?' <span class="mu">'+unit+'</span>':'')+'</div>'
       +'</div>';
   }
-  var anisoColor=res.aniso<1.1?'#888':res.aniso<1.5?'#22d3ee':'#e879f9';
+  var anisoColor=res.aniso<1.1?'var(--ink-dim)':res.aniso<1.5?'var(--axis-x)':'var(--axis-y)';
   document.getElementById('homoMetrics').innerHTML=
-    card('vol. fraction',(res.rho*100).toFixed(1)+'%','','#22c55e')+
-    card('E<sub>x</sub>',res.Ex.toFixed(2),'GPa','#22d3ee')+
-    card('E<sub>y</sub>',res.Ey.toFixed(2),'GPa','#e879f9')+
-    card('E<sub>z</sub>',res.Ez.toFixed(2),'GPa','#facc15')+
-    card('Zener A',res.aniso.toFixed(3),'',anisoColor)+
-    card('G<sub>xy</sub>',res.Gxy.toFixed(2),'GPa','#a78bfa')+
-    card('&#957;<sub>eff</sub>',res.nuEff.toFixed(3),'','#e0e0ff');
+    card('vol. fraction',(res.rho*100).toFixed(1)+'%','','var(--ok)')+
+    card('E<sub>x</sub>',res.Ex.toFixed(2),'GPa','var(--axis-x)')+
+    card('E<sub>y</sub>',res.Ey.toFixed(2),'GPa','var(--axis-y)')+
+    card('E<sub>z</sub>',res.Ez.toFixed(2),'GPa','var(--axis-z)')+
+    card('E max / E min',res.aniso.toFixed(3),'',anisoColor)+
+    card('G<sub>xy</sub>',res.Gxy.toFixed(2),'GPa','var(--violet)')+
+    card('&#957;<sub>eff</sub>',res.nuEff.toFixed(3),'','');
   document.getElementById('homoResults').style.display='block';
   document.getElementById('homoStatus').textContent=N+'³ · ρ='+(res.rho*100).toFixed(1)+'% · E_s='+Es+' GPa';
   var btn=document.getElementById('exportBtn');
   btn.textContent='Export JSON (+ homog)';
-  btn.style.borderColor='#7c6ff7'; btn.style.color='#a89cf7';
+  btn.classList.add('has-homog');
   // Stiffness ellipsoid — needs homoResults visible first so ellcv has layout
   setTimeout(function(){rebuildStiffnessShader(res.Ex,res.Ey,res.Ez,res.Gxy,res.nuEff);},50);
 }
@@ -1788,6 +2044,7 @@ function onRunHomogenization(){
   var btn=document.getElementById('runHomoBtn');
   btn.disabled=true; btn.textContent='Running...';
   document.getElementById('homoStatus').textContent='Voxelizing...';
+  if(window.F13UI&&F13UI.onAnalyze)try{F13UI.onAnalyze('running');}catch(e){}
   setTimeout(function(){
     var params=getParams();
     var N=parseInt(document.getElementById('homoGrid').value);
@@ -1800,6 +2057,7 @@ function onRunHomogenization(){
     displayHomoResults(res,N,Es);
     document.getElementById('homoStatus').textContent+=(' · '+elapsed+'ms');
     btn.disabled=false; btn.textContent='Run homogenization';
+    if(window.F13UI&&F13UI.onAnalyze)try{F13UI.onAnalyze('new');}catch(e){}
   },30);
 }
 
@@ -1884,12 +2142,11 @@ function onExportJSON(){
   document.body.removeChild(a); URL.revokeObjectURL(url);
   navigator.clipboard.writeText(json).catch(function(){});
   var btn=document.getElementById('exportBtn');
-  var orig=btn.textContent;
-  btn.textContent='Copied + downloaded ✓'; btn.style.color='#69f0ae'; btn.style.borderColor='#69f0ae';
+  var orig=lastHomogResult?'Export JSON (+ homog)':'Export JSON';
+  btn.textContent='Copied and downloaded'; btn.classList.add('done');
   setTimeout(function(){
-    btn.textContent=orig;
-    btn.style.color=lastHomogResult?'#a89cf7':'#666';
-    btn.style.borderColor=lastHomogResult?'#7c6ff7':'#2a2a3a';
+    btn.textContent=lastHomogResult?'Export JSON (+ homog)':'Export JSON';
+    btn.classList.remove('done');
   },1800);
 }
 
@@ -1910,6 +2167,108 @@ document.getElementById('glCanvas').style.display='block';
 document.getElementById('axisCanvas').style.display='block';
 raymarcher.running=true;
 setTimeout(function(){regenerate();},100);
+
+// ── Layout: sections one at a time, phone bottom sheet (F13LD UI template layout.js) ──
+function requestRender(){if(typeof raymarcher!=='undefined'&&raymarcher)raymarcher._dirty=true;}
+if(window.ResizeObserver)new ResizeObserver(requestRender).observe(document.getElementById('cw'));
+/* ============================================================================
+   F13LD UI template · layout.js — sections (one at a time) + phone bottom sheet.
+   Extracted from F13LD.tpms v1.4.0. Generic: sections come from .sec[data-section] in DOM order.
+   window.F13UI is the hook surface the wiring and the widgets use:
+     F13UI.sections / active / isPhone() / showSection(id) / scrollToSection(id) (alias)
+     F13UI.sectionOf(el) / setSheet('peek'|'full')
+     F13UI.onSectionChange(id)  set by f13ui-wire.js
+   ========================================================================== */
+(function(){
+  const UI=window.F13UI=window.F13UI||{};
+  const SECS=[...document.querySelectorAll('.sec[data-section]')].map(s=>s.dataset.section);   // order = DOM order
+  const mq=window.matchMedia('(max-width:899px)');
+  const scroller=document.getElementById('ctrlScroll');
+  const pane=document.getElementById('ctrlPane');
+  const secEl=id=>document.getElementById('sec-'+id);
+  UI.sections=SECS.slice();
+  UI.active=SECS[0];
+  UI.isPhone=()=>mq.matches;
+  function setActive(id){
+    if(!SECS.includes(id)||id===UI.active)return;
+    UI.active=id;
+    document.querySelectorAll('.sb-fallback [data-section]').forEach(b=>b.classList.toggle('on',b.dataset.section===id));
+    if(UI.onSectionChange)try{UI.onSectionChange(id);}catch(e){console.error(e);}
+  }
+  function applySections(){
+    SECS.forEach(s=>secEl(s).classList.toggle('on',s===UI.active));
+    updateFades();
+  }
+  UI.showSection=function(id){
+    if(!SECS.includes(id))return;
+    const changed=id!==UI.active;
+    setActive(id);applySections();
+    if(changed)scroller.scrollTop=0;
+  };
+  UI.scrollToSection=UI.showSection;
+  UI.sectionOf=function(el){const s=el&&el.closest&&el.closest('.sec[data-section]');return s?s.dataset.section:null;};
+  // the column scrolls only when the active section is taller than it; fade only the edges that hide content
+  function updateFades(){
+    const y=scroller.scrollTop,max=scroller.scrollHeight-scroller.clientHeight;
+    scroller.classList.toggle('ft',y>1);
+    scroller.classList.toggle('fb',max-y>1);
+  }
+  scroller.addEventListener('scroll',updateFades,{passive:true});
+  if(window.ResizeObserver){const ro=new ResizeObserver(updateFades);ro.observe(scroller);SECS.forEach(s=>ro.observe(secEl(s)));}
+  document.querySelectorAll('.sb-fallback [data-section]').forEach(b=>b.addEventListener('click',()=>UI.showSection(b.dataset.section)));
+
+  // header height drives the phone viewer height (the header wraps on phones)
+  const hdr=document.querySelector('.f13ld-header');
+  function setHdr(){document.documentElement.style.setProperty('--hdr-h',hdr.offsetHeight+'px');}
+  setHdr();if(window.ResizeObserver)new ResizeObserver(setHdr).observe(hdr);
+
+  // phone bottom sheet: drag the handle between peek (~45dvh) and full (~88dvh)
+  const handle=document.getElementById('sheetHandle');
+  let sheetState='peek';
+  const vh=()=>window.innerHeight;
+  const snapH=s=>Math.round(vh()*(s==='full'?0.88:0.45));
+  function setSheet(s,animate){
+    sheetState=s;
+    if(!animate)pane.classList.add('dragging');
+    pane.style.setProperty('--sheet-h',snapH(s)+'px');
+    if(!animate)requestAnimationFrame(()=>pane.classList.remove('dragging'));
+  }
+  UI.setSheet=s=>{if(s==='peek'||s==='full')setSheet(s,true);};
+  let dragY=null,startH=0,lastY=0,lastT=0,vel=0,moved=false;
+  handle.addEventListener('pointerdown',e=>{
+    if(!mq.matches)return;
+    dragY=e.clientY;lastY=e.clientY;lastT=performance.now();vel=0;moved=false;
+    startH=pane.getBoundingClientRect().height;
+    pane.classList.add('dragging');handle.setPointerCapture(e.pointerId);
+  });
+  handle.addEventListener('pointermove',e=>{
+    if(dragY===null)return;
+    const dy=e.clientY-dragY;if(Math.abs(dy)>4)moved=true;
+    const h=Math.max(snapH('peek')*0.6,Math.min(snapH('full'),startH-dy));
+    pane.style.setProperty('--sheet-h',h+'px');
+    const t=performance.now();vel=(e.clientY-lastY)/Math.max(1,t-lastT);lastY=e.clientY;lastT=t;
+  });
+  function endDrag(){
+    if(dragY===null)return;
+    dragY=null;pane.classList.remove('dragging');
+    if(!moved){setSheet(sheetState==='peek'?'full':'peek',true);return;}
+    const h=pane.getBoundingClientRect().height,mid=(snapH('peek')+snapH('full'))/2;
+    setSheet(vel<-0.4?'full':vel>0.4?'peek':(h>mid?'full':'peek'),true);
+  }
+  handle.addEventListener('pointerup',endDrag);
+  handle.addEventListener('pointercancel',endDrag);
+  handle.addEventListener('click',e=>{if(e.detail===0&&mq.matches)setSheet(sheetState==='peek'?'full':'peek',true);});   // keyboard
+
+  function applyLayout(){
+    applySections();
+    if(mq.matches)setSheet(sheetState,false);
+    else pane.style.removeProperty('--sheet-h');
+    if(typeof requestRender==='function')requestRender();   // the viewer's redraw request
+  }
+  mq.addEventListener?mq.addEventListener('change',applyLayout):mq.addListener(applyLayout);
+  window.addEventListener('resize',()=>{if(mq.matches)setSheet(sheetState,false);});
+  applyLayout();
+})();
 </script>
 
 <!-- ===================================================================== -->
@@ -1922,8 +2281,8 @@ setTimeout(function(){regenerate();},100);
 <!-- ---- PER-TOOL THEME (only block that changes color per tool) -------- -->
 <style id="f13h-theme">
   :root{
-    --f13h-accent:      #22d3ee;
-    --f13h-accent-soft: #3a9fb5;
+    --f13h-accent:      oklch(0.80 0.115 39);
+    --f13h-accent-soft: oklch(0.68 0.10 39);
     --f13h-panel:       #0e0e1a;
     --f13h-panel2:      #1a1a2e;
     --f13h-bg:          #06080f;
@@ -1932,7 +2291,7 @@ setTimeout(function(){regenerate();},100);
     --f13h-text:        #e0e0ff;
     --f13h-dim:         #7c8aaa;
     --f13h-bright:      #f0f1ff;
-    --f13h-glow:        rgba(34,211,238,0.20);
+    --f13h-glow:        oklch(0.80 0.115 39 / 0.22);
   }
 </style>
 
@@ -2052,17 +2411,25 @@ setTimeout(function(){regenerate();},100);
     ]},
     { title:'Noise field', items:[
       { id:'noisetype', label:'noise field', anchor:{titleBefore:'#noiseType'},
-        what:'The procedural noise the field is built from: Simplex, Cellular (F2\u2212F1), FBM, Ridged FBM, Billow, Domain Warped, or Curl.',
-        see:'Swaps the structure\u2019s character and reveals the parameters that noise needs below.',
+        what:'The procedural noise the field is built from: Simplex, Cellular (F2\u2212F1), FBM, Ridged FBM, Billow, Domain Warped, Veined, Curl, Foam (cellular F2) or Strut Network.',
+        see:'Swaps the structure\u2019s character and shows the parameters that noise needs under type settings.',
         why:'Each noise has a signature morphology \u2014 smooth blobs, cellular walls, fractal roughness, or swirling flow.' },
       { id:'distance', label:'distance \u00b7 cellular', anchor:{row:'#distanceMetric'},
         what:'Distance metric for Cellular noise: Euclidean, Manhattan, or Chebyshev.',
         see:'Euclidean = rounded cells; Manhattan = diamond / blocky; Chebyshev = square cells.',
         why:'Reshapes the Voronoi cell walls \u2014 the geometry of the partition.' },
+      { id:'jitter', label:'cell jitter', range:'0 \u2013 1', anchor:{row:'#jitter'},
+        what:'How far each cell point is pushed off its grid position (Cellular, Foam, Strut).',
+        see:'0 = a regular lattice of cells; 1 = fully irregular cells.',
+        why:'Sets how random the cell sizes and wall angles are.' },
       { id:'frequency', label:'frequency', range:'0.01 \u2013 1.0', anchor:{row:'#frequency'},
         what:'Base spatial frequency of the noise.',
         see:'Higher = smaller, denser features; lower = larger.',
-        why:'The cell-size dial for the field.' }
+        why:'The cell-size dial for the field.' },
+      { id:'seed', label:'random seed', range:'0 – 999', anchor:{row:'#seed'},
+        what:'Shifts the noise to a different random pattern with the same settings.',
+        see:'0 is the default pattern; any other number gives another variant of the same noise.',
+        why:'Lets you re-roll a design without touching any other setting; the seed is saved in the recipe.' }
     ]},
     { title:'Axis scaling', items:[
       { id:'axisscale', label:'axis scaling \u00b7 X / Y / Z', range:'0.25 \u2013 4.0', anchor:{row:'#scaleX'},
@@ -2089,6 +2456,14 @@ setTimeout(function(){regenerate();},100);
         what:'How far the field is displaced by a second noise (Domain Warped). The displacement uses the first 2 octaves; the octave slider adds detail to the field being displaced.',
         see:'Straight features bend and swirl; 0 = unwarped.',
         why:'Adds organic, flowing distortion to an otherwise regular field.' },
+      { id:'veinturb', label:'vein turbulence', range:'0 – 8', anchor:{row:'#veinTurb'},
+        what:'How much the vein lines (Veined noise) are bent by the fractal noise underneath.',
+        see:'0 = smooth, regular veins; higher = ragged, branching veins.',
+        why:'Sets how natural or how regular the vein network looks.' },
+      { id:'veinfreq', label:'vein frequency', range:'1 – 8', anchor:{row:'#veinFreq'},
+        what:'How densely the vein lines (Veined noise) are packed.',
+        see:'Higher = more, thinner veins; lower = fewer, wider spacing.',
+        why:'Controls the pore and strut spacing of the vein network.' },
       { id:'curlstep', label:'curl step', range:'0.05 \u2013 0.5', anchor:{row:'#curlStep'},
         what:'Finite-difference step used to compute the curl (Curl noise).',
         see:'Smaller = tighter, more detailed flow; larger = broader swirls.',
@@ -2103,6 +2478,10 @@ setTimeout(function(){regenerate();},100);
         what:'How the thresholded field becomes a solid.',
         see:'Sheet = a wall on the level set; Half-solid = one side filled; Solid = the full network.',
         why:'Wall-efficient shell, single network, or bulk \u2014 the same field, three lattices.' },
+      { id:'flip', label:'flip side', anchor:{row:'#flipBtn'},
+        what:'Half-solid only: which side of the level set is filled.',
+        see:'Swaps solid and void; the surface stays where it is.',
+        why:'Picks which of the two complementary networks you build.' },
       { id:'center', label:'center', range:'\u22121 \u2026 1', anchor:{row:'#isoLevel'},
         what:'The level the surface is taken at (iso value).',
         see:'Sweeps solid fraction up or down.',
@@ -2127,12 +2506,12 @@ setTimeout(function(){regenerate();},100);
         why:'The solid\u2019s lateral coupling, fed into the MIL-HS bound.' },
       { id:'run', label:'Run homogenization',
         what:'Estimates the directional-stiffness surface, volume fraction, and surface complexity for the current geometry.',
-        see:'Fills the stiffness glyph, the per-axis moduli, the Zener ratio, and the metrics row.',
+        see:'Fills the stiffness glyph, the per-axis moduli, E max / E min, the Zener bar, and the metrics row. Results clear when the design changes.',
         why:'A fast estimate (MIL fabric + Hashin\u2013Shtrikman ceiling); F13LD.lab does the rigorous FFT version.' }
     ]},
     { title:'Handoff', items:[
       { id:'export', label:'Export JSON / Queue / Mesh / Lab',
-        what:'Saves the current recipe as JSON, or hands it on from the header: ⊕ Queue adds it to your F13LD.queue (▾ picks which queue), ⬡ Mesh opens it in F13LD.mesh, ▦ Lab opens it in F13LD.lab.',
+        what:'Saves the current recipe as JSON, or hands it on from the header: Queue adds it to your F13LD.queue (the arrow picks which queue), Mesh opens it in F13LD.mesh, Lab opens it in F13LD.lab.',
         see:'Downloads a file; in F13LD.mesh the recipe becomes a watertight, printable 3MF. In F13LD.lab it is homogenized by the FFT solver.',
         why:'The bridge from field design to meshing and printing.' }
     ]}
@@ -2272,6 +2651,52 @@ setTimeout(function(){regenerate();},100);
 })();
 </script>
 <!-- =====================  END F13LD HELP SYSTEM  ======================= -->
+<!-- Help "show": the engine has no show-control action, so each drawer card whose control lives in a
+     section gets one. It closes the drawer, switches to that section, brings the control into view and flashes it. -->
+<script id="f13ui-help-show">
+(function(){
+  'use strict';
+  var UI=window.F13UI=window.F13UI||{};
+  var HELP_TARGET={quality:'#qualityOverlay',clip:'#clipOverlay',noisetype:'#noiseType',distance:'#distanceMetric',jitter:'#jitter',
+    frequency:'#frequency',seed:'#seed',axisscale:'#scaleX',octaves:'#octaves',lacunarity:'#lacunarity',gain:'#gain',
+    warp:'#warpStrength',veinturb:'#veinTurb',veinfreq:'#veinFreq',curlstep:'#curlStep',potscale:'#potentialScale',
+    topology:'#btnSheet',flip:'#flipBtn',center:'#isoLevel',halfwidth:'#thickness',grid:'#homoGrid',es:'#homoEs',nu:'#homoNu',
+    run:'#runHomoBtn',export:'#exportBtn'};
+  // controls that only exist for some noise types / topologies: say where they apply when hidden
+  var WHEN={distance:'cellular, foam and strut noise',jitter:'cellular, foam and strut noise',
+    octaves:'FBM, ridged, billow, domain warped and veined noise',lacunarity:'FBM, ridged, billow, domain warped and veined noise',
+    gain:'FBM, ridged, billow, domain warped and veined noise',warp:'domain warped noise',veinturb:'veined noise',veinfreq:'veined noise',
+    curlstep:'curl noise',potscale:'curl noise',flip:'the half-solid topology',halfwidth:'the sheet and solid topologies'};
+  UI.revealControl=function(sel,id){
+    var el=typeof sel==='string'?document.querySelector(sel):sel;if(!el)return false;
+    var sec=UI.sectionOf(el);if(sec)UI.showSection(sec);
+    if(UI.isPhone()&&UI.setSheet)UI.setSheet('full');
+    if(!el.getClientRects().length){                                   // hidden for the current noise type / topology
+      if(UI.message&&WHEN[id])UI.message('This control shows for '+WHEN[id]+'.');
+      return false;
+    }
+    var row=el.closest('.sc-group,#clipOverlay,#qualityOverlay')||el;
+    var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+    row.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'});
+    row.classList.remove('f13w-flash');void row.offsetWidth;row.classList.add('f13w-flash');
+    setTimeout(function(){row.classList.remove('f13w-flash');},1400);
+    return true;
+  };
+  var SHOW_ICON='<svg class="ic sm" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v2.4M8 11.8v2.4M1.8 8h2.4M11.8 8h2.4"/></svg>';
+  function addShowButtons(){
+    Object.keys(HELP_TARGET).forEach(function(id){
+      var h=document.querySelector('#f13h-card-'+id+' .f13h-card-h');if(!h||h.querySelector('.f13w-show'))return;
+      var b=document.createElement('button');b.type='button';b.className='f13w-show';b.innerHTML=SHOW_ICON+'<span>show</span>';
+      b.setAttribute('aria-label','Show this control');
+      b.addEventListener('click',function(e){e.stopPropagation();
+        var s=document.querySelector('.f13h-scrim.open');if(s)s.click();
+        UI.revealControl(HELP_TARGET[id],id);});
+      h.appendChild(b);
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(addShowButtons,0);});else setTimeout(addShowButtons,0);
+})();
+</script>
   <!-- F13LD.queue integration -->
   <script>
   (function(){
@@ -2285,7 +2710,7 @@ setTimeout(function(){regenerate();},100);
         return o.toDataURL('image/webp',0.72);
       }catch(e){ return null; }
     };
-    var RIGHT='.fh-right', ANCHOR='.fh-mesh-btn', LABEL='⊕ Queue';
+    var RIGHT='.fh-right', ANCHOR='.fh-mesh-btn', LABEL='Queue';   // drawn icon comes from CSS (.f13ldq-main::before)
     var TIP='Add to queue — save this recipe to an F13LD.queue list you can open on any device';
     function tipQueue(){
       var m=document.querySelector(RIGHT+' .f13ldq-main'), c=document.querySelector(RIGHT+' .f13ldq-caret');
@@ -2303,9 +2728,25 @@ setTimeout(function(){regenerate();},100);
       var r=document.querySelector(RIGHT), a=document.querySelector(ANCHOR); if(!r) return;
       var b=document.createElement('button'); b.type='button'; b.id='f13ldq-fallback';
       b.className='fh-mesh-btn'; b.textContent=LABEL; b.title=TIP;
-      b.addEventListener('click', function(){ alert('Add to queue is offline — couldn\u2019t reach the queue service. Reload the page to try again.'); });
+      b.addEventListener('click', function(){ showHdrMsg('Add to queue is offline — couldn\u2019t reach the queue service. Reload the page to try again.'); });
       if(a) r.insertBefore(b,a); else r.appendChild(b);
     }
+    // Inline message under the header (replaces alert()).
+    // o (optional): {action:{label, run}} adds a button after the text; {note} a dim second line; {ms} the time shown.
+    var msgT=null;
+    function showHdrMsg(t,o){
+      var m=document.getElementById('hdrMsg'); if(!m) return;
+      o=o||{}; m.textContent=t; m.hidden=false; clearTimeout(msgT);
+      if(o.action){
+        var b=document.createElement('button'); b.type='button'; b.className='hdr-msg-act'; b.textContent=o.action.label;
+        b.addEventListener('click', function(e){ e.stopPropagation(); m.hidden=true; o.action.run(); });
+        m.appendChild(document.createTextNode(' · ')); m.appendChild(b);
+      }
+      if(o.note){ var n=document.createElement('div'); n.className='hdr-msg-note'; n.textContent=o.note; m.appendChild(n); }
+      msgT=setTimeout(function(){ m.hidden=true; }, o.ms||(o.action?8000:5000));
+    }
+    window.F13UI=window.F13UI||{}; window.F13UI.message=showHdrMsg;
+    document.addEventListener('click', function(e){ var m=document.getElementById('hdrMsg'); if(m&&!m.hidden&&!e.target.closest('#f13ldq-fallback,#hdrMsg')) m.hidden=true; });
     function load(retry){
       var sc=document.createElement('script');
       sc.src='https://mshomper.github.io/f13ld.queue/f13ld-queue.js';
