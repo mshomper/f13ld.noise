@@ -137,7 +137,7 @@ select option{background:var(--card);color:var(--ink)}
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z'/%3E%3Ccircle cx='8' cy='8' r='2'/%3E%3C/svg%3E") center/16px 16px no-repeat;
           mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z'/%3E%3Ccircle cx='8' cy='8' r='2'/%3E%3C/svg%3E") center/16px 16px no-repeat}
 #cw .f13v>button::after{content:'View';font:500 13px var(--lq-font)}
-/* status, indicators, quality (stage 4 removes the quality control) */
+/* status, indicators */
 #status{position:absolute;left:10px;bottom:62px;max-width:calc(100% - 20px);padding:6px 10px;background:oklch(0.13 0.012 265 / 0.82);border:1px solid var(--hair);border-radius:10px;font-size:13px;color:var(--ink-dim);pointer-events:none;z-index:10;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #status.err{color:var(--danger)}
 #indicators{position:absolute;top:10px;right:10px;display:none;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;z-index:10}
@@ -145,11 +145,6 @@ select option{background:var(--card);color:var(--ink)}
 .ind-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;background:var(--ok)}
 .ind-label{color:var(--ink-faint);text-transform:uppercase;letter-spacing:0.06em}
 .ind-val{color:var(--ok);font-size:11px}
-#qualityOverlay{position:absolute;bottom:10px;right:10px;display:none;align-items:center;gap:2px;padding:0 4px 0 6px;height:40px;z-index:14;background:oklch(0.13 0.012 265 / 0.82);border:1px solid var(--hair);border-radius:12px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-#qualityOverlay .q-btn{position:relative;min-width:44px;height:30px;padding:0 8px;background:transparent;color:var(--ink-dim);border:1px solid transparent;border-radius:8px;font:600 13px/1 var(--lq-font);transition:color .15s var(--ease),border-color .15s var(--ease),background .15s var(--ease)}
-#qualityOverlay .q-btn::after{content:'';position:absolute;left:0;right:0;top:-8px;bottom:-8px}
-#qualityOverlay .q-btn:hover{color:var(--ink)}
-#qualityOverlay .q-btn.active{color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft)}
 
 /* ── Header (shared F13LD markup, restyled to tokens) ── */
 .f13ld-header{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border-bottom:1px solid var(--hair);padding:0 14px;padding-top:env(safe-area-inset-top);min-height:48px;flex:0 0 auto;font-family:'Exo 2',system-ui,sans-serif;position:relative;z-index:60}
@@ -369,11 +364,6 @@ body .f13h-drawer{top:var(--hdr-h);max-height:calc(100dvh - var(--hdr-h) - 16px)
           <span class="ind-label">preview</span>
           <span class="ind-val" id="labelShader">ready</span>
         </div>
-      </div>
-      <div id="qualityOverlay" role="group" aria-label="Preview quality">
-        <button class="q-btn" id="btnQLow" onclick="onQualityChange('low')" title="Preview resolution 96³">Low</button>
-        <button class="q-btn active" id="btnQMed" onclick="onQualityChange('medium')" title="Preview resolution 144³">Med</button>
-        <button class="q-btn" id="btnQHigh" onclick="onQualityChange('high')" title="Preview resolution 192³">High</button>
       </div>
     </div>
   </section>
@@ -3671,7 +3661,7 @@ float floodSDF(vec2 p){
 })();
 </script>
 <script>
-var currentQuality = 'medium';
+var currentQuality = 'high';   // bake resolution is fixed at 192³ (no control); the name stays for tests/gpu-parity.js
 var f13View = null;
 // ==== F13LD-SHADE v1 · shared viewer shading (GLSL). Keep this block byte-identical in every F13LD tool. ====
 // The shader using it must define  float f13Map(vec3 p)  (distance to the visible
@@ -3816,7 +3806,6 @@ function setShaderStatus(state){
 function showIndicators(show){
   document.getElementById('indicators').style.display = show ? 'flex' : 'none';
   document.getElementById('status').style.display     = show ? 'none' : 'block';
-  document.getElementById('qualityOverlay').style.display = show ? 'flex' : 'none';
 }
 
 function onTopologyToggle(mode) {
@@ -4086,8 +4075,8 @@ function noiseFieldKeyOf(p){
 // Normalization range exactly as F13LD.lab / F13LD.sweep recompute it (32³
 // corner-inclusive grid over the [-π,π]³ cube, ±5 % pad) — exported as
 // norm_min / norm_max, used by the preview bake and by homogenization.
-function noisePrepass(params){
-  var N=32,SCALE=5.0/Math.PI;
+function noisePrepass(params,gridN){
+  var N=gridN||32,SCALE=5.0/Math.PI;   // 32 everywhere but the field-slider preview (see PREVIEW)
   var sx=params.scaleX||1.0, sy=params.scaleY||1.0, sz=params.scaleZ||1.0;
   var mn=Infinity,mx=-Infinity;
   for(var zi=0;zi<N;zi++) for(var yi=0;yi<N;yi++) for(var xi=0;xi<N;xi++){
@@ -4108,8 +4097,8 @@ function noisePrepass(params){
 // medium-quality texel long, plus margin. The march also catches sign
 // changes and caps its step at a few texels, so a slight underestimate costs
 // nothing visible.
-function noiseStepBound(params,noiseMin,noiseMax){
-  var N=20,H=Math.PI,SCALE=5.0/Math.PI,h=2*H/143;
+function noiseStepBound(params,noiseMin,noiseMax,gridN){
+  var N=gridN||20,H=Math.PI,SCALE=5.0/Math.PI,h=2*H/143;
   var Sx=SCALE*params.frequency*(params.scaleX||1),Sy=SCALE*params.frequency*(params.scaleY||1),Sz=SCALE*params.frequency*(params.scaleZ||1);
   var halfR=Math.max((noiseMax-noiseMin)*0.5,0.001),g=0;
   for(var zi=0;zi<N;zi++) for(var yi=0;yi<N;yi++) for(var xi=0;xi<N;xi++){
@@ -4148,19 +4137,31 @@ function Raymarcher(canvas){
   var vp=canvas.parentElement;
   canvas.width =Math.max(vp?vp.clientWidth :window.innerWidth||300,1);
   canvas.height=Math.max(vp?vp.clientHeight:Math.round(window.innerHeight*0.5)||300,1);
-  this.gl=canvas.getContext('webgl2',{preserveDrawingBuffer:true});
+  // antialias:false — it does nothing for a ray-marched quad, and blitting into an MSAA canvas errors.
+  this.gl=canvas.getContext('webgl2',{preserveDrawingBuffer:true,antialias:false});
   if(!this.gl){
     var st=document.getElementById('status');
     st.textContent='The 3D view needs WebGL2 — homogenization and export still work';st.style.display='block';
     return;
   }
-  var gl=this.gl;
-  this._khr=gl.getExtension('KHR_parallel_shader_compile')||null;
-  this.camZoom=16;this.autoRot=false;this.running=false;this._loopRunning=false;this._dirty=true;
-  this.dragging=false;
-  this.currentParams=null;this._fieldKey=null;
+  this.camZoom=16;this.autoRot=false;this.running=false;this._loopRunning=false;this.__d=true;
+  this.dragging=false;this.lost=false;
+  this.currentParams=null;this._fieldKey=null;this._exact=false;
   this.noiseMin=-1;this.noiseMax=1;this.stepBound=2.0;
   this.rotMat=this._mat3Mul(this._rotAA(0,1,0,0.7),this._rotAA(1,0,0,0.5));
+  this.lastInteract=0;this.refinePending=false;this._lastTs=0;
+  var selfRM=this;this._frameFn=function(ts){selfRM._frame(ts);};
+  this.AQ={scale:0.7,min:0.4,max:0.85,cap:0.85,ema:0,prev:0,vsync:16.7,lastTick:0,pxCost:0};
+  this.REST={active:false,y:0,rows:0,last:0,strips:0,STRIP_MS:8,REST_COST:2};
+  this._initGL();
+  this._setupInteraction();
+}
+
+// All GL objects live here so a restored context can rebuild them (webglcontextrestored).
+Raymarcher.prototype._initGL=function(){
+  var gl=this.gl;
+  this._khr=gl.getExtension('KHR_parallel_shader_compile')||null;
+  this.lowFB={fb:null,rb:null,w:0,h:0};this.hiFB={fb:null,rb:null,w:0,h:0};
   this.quadBuf=gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER,this.quadBuf);
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
@@ -4174,8 +4175,7 @@ function Raymarcher(canvas){
   this.bakeProgs={};                   // progKey -> {prog,ready,failed,loc}
   this.march=null;                     // {prog,ready,loc}
   this._compileMarch();
-  this._setupInteraction();
-}
+};
 
 Raymarcher.prototype._rotAA=function(ax,ay,az,angle){
   var c=Math.cos(angle),s=Math.sin(angle),t2=1-c;
@@ -4378,6 +4378,7 @@ Raymarcher.prototype._marchFrag=function(){
     'uniform float uS;uniform float uLip;',
     'uniform float thickness;uniform float isoLevel;uniform float uTopoMode;uniform float uHalfInvert;',
     'uniform float uClipAxis;uniform float uClipPos;uniform float uClipSide;',
+    'uniform int uSteps;uniform float uThreshK;',   // render tier: step limit and hit threshold (never recompile)
     'const float H=3.141593;',
     // normalized field: texel centres sit on the corner-inclusive grid, so the box faces are exact
     'float field(vec3 p){vec3 uvw=(((p+H)/(2.0*H))*(uN-1.0)+0.5)/uN;vec2 rg=texture(uField,uvw).rg;return (rg.r*65280.0+rg.g*255.0)/65535.0*4.0-2.0;}',
@@ -4397,7 +4398,7 @@ Raymarcher.prototype._marchFrag=function(){
     ' float r=clamp(length(uv)*1.1,0.0,1.0);',
     ' vec3 bgCol=mix(vec3(0.07,0.07,0.07),vec3(0.03,0.03,0.03),r*r);',
     ' float texel=2.0*H/(uN-1.0);',
-    ' float minStep=0.35*texel,maxStep=2.5*texel,thresh=0.02*texel*uLip;',
+    ' float minStep=0.35*texel,maxStep=2.5*texel,thresh=0.02*texel*uLip*uThreshK;',
     ' float nrmE=texel;',
     ' vec3 iv=vec3(1.0)/rd;',
     ' float cp=uClipPos*H;',
@@ -4415,6 +4416,7 @@ Raymarcher.prototype._marchFrag=function(){
     ' else{',
     '  float tp=t;',
     '  for(int i=0;i<'+MARCH_STEPS+';i++){',
+    '   if(i>=uSteps)break;',
     '   if(d<thresh){hit=true;break;}',
     '   if(t>=tEx)break;',
     '   tp=t;t=min(t+clamp(d/uLip*0.9,minStep,maxStep),tEx);',
@@ -4436,7 +4438,7 @@ Raymarcher.prototype._marchFrag=function(){
 };
 
 Raymarcher.prototype._compile=function(fsSrc){
-  var gl=this.gl;
+  var gl=this.gl;drawStats.compile++;
   var vs=gl.createShader(gl.VERTEX_SHADER);gl.shaderSource(vs,BAKE_VS);gl.compileShader(vs);
   var fs=gl.createShader(gl.FRAGMENT_SHADER);gl.shaderSource(fs,fsSrc);gl.compileShader(fs);
   var prg=gl.createProgram();
@@ -4487,21 +4489,26 @@ Raymarcher.prototype._allocTex=function(N){
 };
 
 // Field settings changed (or quality): prepass on the CPU, then queue a bake.
-Raymarcher.prototype.setParams=function(params){
+// opts.preview: a field slider is moving — coarser prepass (16³ range, 10³ step bound) and a 96³
+// bake so the view follows quickly. The exact prepass and the full bake run on release; the
+// export only trusts a normalization with _exact set.
+var PREVIEW={on:true,prepassN:16,boundN:10};
+Raymarcher.prototype.setParams=function(params,opts){
+  var preview=!!(opts&&opts.preview&&PREVIEW.on);
   var key=noiseFieldKeyOf(params);
-  var fieldChanged=(key!==this._fieldKey);
+  var fieldChanged=(key!==this._fieldKey)||(!preview&&!this._exact);
   if(fieldChanged){
     if(this.running)setNoiseStatus(true);
-    var r=noisePrepass(params);
+    var r=noisePrepass(params,preview?PREVIEW.prepassN:32);
     this.noiseMin=r.noiseMin;this.noiseMax=r.noiseMax;
-    this.stepBound=noiseStepBound(params,r.noiseMin,r.noiseMax);
-    this._fieldKey=key;
+    this.stepBound=noiseStepBound(params,r.noiseMin,r.noiseMax,preview?PREVIEW.boundN:20);
+    this._fieldKey=key;this._exact=!preview;
     if(this.running)setNoiseStatus(false);
   }
   this.currentParams=params;
-  if(!this.gl){return;}
-  var N=BAKE_N[params.quality]||BAKE_N.medium;
-  var bakeKey=key+'|'+N;
+  if(!this.gl||this.lost){return;}
+  var N=preview?BAKE_N.low:(BAKE_N[params.quality]||BAKE_N.high);
+  var bakeKey=key+'|'+N+(preview?'|p':'');
   if(!this.bake||this.bake.key!==bakeKey){
     if(!this.hasField||this.viewKey!==bakeKey){
       this.bake={key:bakeKey,N:N,z:0,params:params,noiseMin:this.noiseMin,noiseMax:this.noiseMax,stepBound:this.stepBound,
@@ -4510,7 +4517,7 @@ Raymarcher.prototype.setParams=function(params){
     }else{this.bake=null;}
   }
   this._dirty=true;
-  if(!this._loopRunning)this._startLoop();
+  this._wake();
 };
 
 // Bake a few slices of the pending field; swap it in when complete.
@@ -4565,28 +4572,166 @@ Raymarcher.prototype._stepBake=function(){
     this.viewKey=b.key;this.viewStepBound=b.stepBound;this.viewS=S;
     this.hasField=true;this.bake=null;
     setShaderStatus('ready');
+    this._dirty=true;   // only a finished bake changes the picture
   }else{
     setShaderStatus('baking '+Math.round(100*b.z/b.N)+'%');
   }
-  this._dirty=true;
 };
 
 Raymarcher.prototype.interacting=function(){
   return this.dragging||this.autoRot||!!(f13View&&f13View.interacting);
 };
 
-Raymarcher.prototype.render=function(){
-  var gl=this.gl;
-  if(!gl||!this.hasField||!this._ready(this.march))return;
+// ── Render tiers (F13LD render-quality pattern) ──────────────────────────
+// The march step limit and hit threshold are uniforms, so quality never recompiles. The
+// canvas buffer is fixed at CSS size × min(DPR, 2) and only resizes when the pane does.
+//  • Interactive (orbit, zoom, clip drag, any control input, auto-rotate): 160 steps, no
+//    shadows, drawn into an offscreen framebuffer at an adaptive scale (0.4–0.85) and
+//    blitted up with LINEAR.
+//  • Rest (~150 ms idle): 640 steps (the old fixed march), full resolution, rendered in
+//    horizontal strips over several frames into a second offscreen buffer and blitted once.
+//  • The loop sleeps when nothing changed.
+var Q_INT={steps:160,thresh:1.0},Q_REST={steps:MARCH_STEPS,thresh:1.0};
+var IDLE_MS=150,DPR_MAX=2;
+var drawStats={int:0,rest:0,restStrips:0,glyph:0,compile:0};   // frame counters (tests / profiling)
+Object.defineProperty(Raymarcher.prototype,'_dirty',{
+  get:function(){return this.__d;},
+  set:function(v){this.__d=v;if(v){this.lastInteract=performance.now();this._wake();}}
+});
+Raymarcher.prototype._wake=function(){
+  if(this._loopRunning||!this.gl||this.lost)return;
+  this._loopRunning=true;this._lastTs=0;
+  requestAnimationFrame(this._frameFn);
+};
+// size the drawing buffer from the canvas box; true when it changed
+Raymarcher.prototype._syncSize=function(){
   var cssW=this.canvas.clientWidth,cssH=this.canvas.clientHeight;
-  if(cssW===0||cssH===0)return;
-  // reduced resolution while orbiting / dragging a slider, full when idle
-  var dpr=Math.min(window.devicePixelRatio||1,1.5)*(this.interacting()?0.55:1.0);
+  if(cssW===0||cssH===0)return false;
+  var dpr=Math.min(window.devicePixelRatio||1,DPR_MAX);
   var w=Math.max(1,Math.round(cssW*dpr)),h=Math.max(1,Math.round(cssH*dpr));
-  if(this.canvas.width!==w||this.canvas.height!==h){this.canvas.width=w;this.canvas.height=h;}
-  var L=this.march.loc,p=this.currentParams||{};
+  if(this.canvas.width!==w||this.canvas.height!==h){this.canvas.width=w;this.canvas.height=h;this.AQ.prev=0;return true;}
+  return false;
+};
+Raymarcher.prototype._ensureFB=function(f,w,h){
+  var gl=this.gl;
+  if(f.fb&&f.w===w&&f.h===h)return true;
+  if(!f.fb){f.fb=gl.createFramebuffer();f.rb=gl.createRenderbuffer();}
+  gl.bindRenderbuffer(gl.RENDERBUFFER,f.rb);
+  gl.renderbufferStorage(gl.RENDERBUFFER,gl.RGBA8,w,h);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,f.fb);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,f.rb);
+  var ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  f.w=w;f.h=h;
+  if(!ok){gl.deleteFramebuffer(f.fb);gl.deleteRenderbuffer(f.rb);f.fb=null;}
+  return ok;
+};
+// Adaptive scale from an EMA of the frame-to-frame time of consecutive interactive frames.
+Raymarcher.prototype._aqSample=function(ts){
+  var AQ=this.AQ;
+  if(AQ.prev&&ts-AQ.prev<250){
+    var d=ts-AQ.prev;AQ.ema=AQ.ema?AQ.ema*0.7+d*0.3:d;
+    AQ.pxCost=AQ.ema/Math.max(1,this.canvas.width*this.canvas.height*AQ.scale*AQ.scale);
+    var fast=Math.max(12,AQ.vsync*1.2),slow=Math.max(20,AQ.vsync*1.6);
+    if(AQ.ema>slow){AQ.cap=Math.max(AQ.min,AQ.scale-0.03);AQ.scale=Math.max(AQ.min,AQ.scale*0.88);AQ.ema=0;}
+    else if(AQ.ema<fast&&AQ.scale<AQ.cap)AQ.scale=Math.min(AQ.cap,AQ.scale+0.01);
+  }
+  AQ.prev=ts;
+};
+Raymarcher.prototype.isMoving=function(){
+  return this.autoRot||this.dragging||!!(f13View&&f13View.interacting)||(performance.now()-this.lastInteract<IDLE_MS);
+};
+// quick frame: low-res offscreen, upscaled to the canvas
+Raymarcher.prototype._drawInteractive=function(){
+  var gl=this.gl,W=this.canvas.width,H=this.canvas.height,AQ=this.AQ;
+  var lw=Math.max(1,Math.ceil(W*AQ.max)),lh=Math.max(1,Math.ceil(H*AQ.max));
+  if(this._ensureFB(this.lowFB,lw,lh)){
+    var sw=Math.max(1,Math.round(W*AQ.scale)),sh=Math.max(1,Math.round(H*AQ.scale));
+    this._drawScene(this.lowFB.fb,sw,sh,Q_INT,null,true);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,this.lowFB.fb);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);
+    gl.blitFramebuffer(0,0,sw,sh,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.LINEAR);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  }else this._drawScene(null,W,H,Q_INT,null,true);
+  drawStats.int++;
+  this._overlays();
+};
+Raymarcher.prototype._overlays=function(){
+  var cssW=this.canvas.clientWidth,cssH=this.canvas.clientHeight;
+  drawAxisGizmo(this.rotMat,cssW,cssH,this.camZoom);
+  drawClipHandle(this.rotMat,cssW,cssH,this.camZoom);
+};
+Raymarcher.prototype._restBegin=function(){
+  var R=this.REST,AQ=this.AQ,gl=this.gl;
+  if(this._syncSize()){this._dirty=true;return false;}
+  var W=this.canvas.width,H=this.canvas.height;
+  if(!this._ensureFB(this.hiFB,W,H))return false;
+  var lo=Math.ceil(H/16),hi=Math.ceil(H/4);
+  R.rows=AQ.pxCost>0?Math.round(R.STRIP_MS/(AQ.pxCost*R.REST_COST*W)):Math.ceil(H/6);
+  R.rows=Math.max(lo,Math.min(hi,R.rows));
+  R.active=true;R.y=0;R.last=0;R.strips=0;
+  return true;
+};
+// one strip; true when the frame is complete and on the canvas
+Raymarcher.prototype._restStep=function(ts){
+  var R=this.REST,AQ=this.AQ,gl=this.gl,W=this.canvas.width,H=this.canvas.height;
+  if(W!==this.hiFB.w||H!==this.hiFB.h){R.active=false;this.__d=true;return false;}
+  if(R.last){var d=ts-R.last,lo=Math.ceil(H/16),hi=Math.ceil(H/4);
+    if(d>Math.max(24,AQ.vsync*1.5))R.rows=Math.max(lo,Math.floor(R.rows*0.6));
+    else if(d<Math.max(14,AQ.vsync*1.05))R.rows=Math.min(hi,Math.ceil(R.rows*1.3));}
+  R.last=ts;
+  var y1=Math.min(H,R.y+R.rows);
+  this._drawScene(this.hiFB.fb,W,H,Q_REST,[R.y,y1],false);R.y=y1;R.strips++;
+  if(R.y<H)return false;
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,this.hiFB.fb);
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);
+  gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  R.active=false;drawStats.rest++;drawStats.restStrips=R.strips;
+  this._overlays();
+  return true;
+};
+Raymarcher.prototype._restAll=function(){   // timing / strips tests
+  if(!this._restBegin())return;var t=0;while(this.REST.active)this._restStep(t+=16);
+};
+Raymarcher.prototype._frame=function(ts){
+  this._loopRunning=false;
+  if(!this.gl||this.lost||!this.running)return;
+  var AQ=this.AQ,R=this.REST;
+  if(AQ.lastTick){var d=ts-AQ.lastTick;if(d>4&&d<AQ.vsync)AQ.vsync=d;}AQ.lastTick=ts;
+  var dt=this._lastTs?Math.min((ts-this._lastTs)/1000,0.05):1/60;this._lastTs=ts;
+  if(this.autoRot)this._applyDelta(dt*30,0);
+  if(this.bake)this._stepBake();
+  var canDraw=this.hasField&&this._ready(this.march);
+  var moving=this.isMoving(),drewInt=false;
+  if(canDraw&&this.__d){
+    if(this._syncSize()){}
+    if(this.canvas.width>0&&this.canvas.clientWidth>0){
+      this.__d=false;R.active=false;
+      this.rotMat=this._orthonorm(this.rotMat);
+      this._drawInteractive();this.refinePending=true;drewInt=true;
+    }
+  }else if(canDraw&&this.refinePending&&moving){
+    R.active=false;
+  }else if(canDraw&&this.refinePending){
+    if(!R.active&&!this._restBegin()){
+      if(!this.__d){this._drawScene(null,this.canvas.width,this.canvas.height,Q_REST,null,false);drawStats.rest++;this._overlays();this.refinePending=false;}
+    }else if(R.active&&this._restStep(ts)){this.refinePending=false;AQ.cap=Math.min(AQ.max,AQ.cap+0.05);}
+  }
+  if(drewInt)this._aqSample(ts);else AQ.prev=0;
+  var marchPending=!this.march.ready&&!this.march.failed;
+  if(!this._loopRunning&&(this.autoRot||this.bake||marchPending||(canDraw&&(this.__d||this.refinePending||moving)))){
+    this._loopRunning=true;requestAnimationFrame(this._frameFn);
+  }
+};
+
+// Draw the march into `fb` (null = the canvas) at W×H; rows=[y0,y1] limits it to a strip.
+Raymarcher.prototype._drawScene=function(fb,w,h,Q,rows,interactive){
+  var gl=this.gl;
+  var L=this.march.loc,p=this.currentParams||{};
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
   gl.viewport(0,0,w,h);
+  if(rows){gl.enable(gl.SCISSOR_TEST);gl.scissor(0,rows[0],w,rows[1]-rows[0]);}
   gl.useProgram(this.march.prog);
   gl.bindVertexArray(this.vao);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_3D,this.viewTex);
@@ -4602,30 +4747,11 @@ Raymarcher.prototype.render=function(){
   gl.uniform1f(L.uClipAxis,clipState.axis);
   gl.uniform1f(L.uClipPos,clipState.pos);
   gl.uniform1f(L.uClipSide,clipState.side);
+  gl.uniform1i(L.uSteps,Q.steps);gl.uniform1f(L.uThreshK,Q.thresh);
   if(f13View)f13View.apply(gl,this.march.prog);
+  if(L.uF13Interact)gl.uniform1f(L.uF13Interact,interactive?1:0);   // soft shadows only on the rest frame
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-  drawAxisGizmo(this.rotMat,cssW,cssH,this.camZoom);
-  drawClipHandle(this.rotMat,cssW,cssH,this.camZoom);
-  this._dirty=false;
-};
-
-Raymarcher.prototype._startLoop=function(){
-  var self=this;self._loopRunning=true;var lastTs=0,wasMoving=false;
-  function loop(ts){
-    var dt=Math.min((ts-lastTs)/1000,0.05);lastTs=ts;
-    if(self.running&&self.gl){
-      if(self.autoRot){self._applyDelta(dt*30,0);self._dirty=true;}
-      if(self.bake)self._stepBake();
-      var moving=self.interacting();
-      if(moving!==wasMoving){self._dirty=true;wasMoving=moving;}   // full-res redraw when motion stops
-      if(self._dirty){
-        self.rotMat=self._orthonorm(self.rotMat);
-        self.render();
-      }
-    }
-    requestAnimationFrame(loop);
-  }
-  requestAnimationFrame(loop);
+  if(rows)gl.disable(gl.SCISSOR_TEST);
 };
 
 // Test hook (tests/gpu-parity.js): the completed bake, decoded to normalized
@@ -4645,13 +4771,19 @@ Raymarcher.prototype.readField=function(){
 };
 
 // WebGL context loss — typically caused by a GPU driver timeout reset.
+// preventDefault asks the browser to restore it; on restore every GL object is rebuilt, the
+// field is baked again and the view redrawn.
 document.getElementById('glCanvas').addEventListener('webglcontextlost',function(e){
   e.preventDefault();
-  raymarcher.running=false;
-  setShaderStatus('error');
-  document.getElementById('status').textContent='GPU reset — reload page to recover';
-  document.getElementById('status').style.display='block';
-  document.getElementById('status').classList.add('err');
+  raymarcher.lost=true;raymarcher.refinePending=false;raymarcher.REST.active=false;
+  setShaderStatus('GPU reset, restoring');
+});
+document.getElementById('glCanvas').addEventListener('webglcontextrestored',function(){
+  var rm=raymarcher;
+  rm.lost=false;rm._initGL();rm.hasField=false;rm.bake=null;rm.viewKey=null;
+  rm.running=true;
+  rm.__d=true;
+  rm.setParams(rm.currentParams||getParams());
 });
 
 window.addEventListener('beforeunload',function(){
@@ -4667,9 +4799,10 @@ function drawAxisGizmo(rotMat,canvasW,canvasH,camZoom){
   var cv=document.getElementById('axisCanvas');
   if(!cv||cv.style.display==='none')return;
   var dpr=Math.min(window.devicePixelRatio||1,2);
-  cv.width=Math.round(canvasW*dpr);cv.height=Math.round(canvasH*dpr);
+  var bw=Math.round(canvasW*dpr),bh=Math.round(canvasH*dpr);
+  if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh;}   // resizing resets the context; only when the pane changed
   var ctx=cv.getContext('2d');
-  ctx.scale(dpr,dpr);ctx.clearRect(0,0,canvasW,canvasH);
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,canvasW,canvasH);
   var H=Math.PI;
   // Camera sits at rotMat*(0,0,zoom) so its world position direction = col 2 of rotMat
   var cx=rotMat[6],cy=rotMat[7],cz=rotMat[8];
@@ -4841,15 +4974,30 @@ function updateFieldNotes(){
 
 // Center, half-width, topology and flip are march uniforms: they apply at
 // once. Anything that moves the field (prepass + bake) waits 300 ms.
-function regenerate(){
+// While a field slider moves (dragging), a cheap preview (coarse prepass, 96³ bake) follows
+// it at most once per frame; the exact prepass and the full 192³ bake run on release
+// (the slider's change event) or 300 ms after the last input.
+var previewRaf=0,fullPending=false;
+function runFull(){
+  clearTimeout(debounceTimer);fullPending=false;
+  if(previewRaf){cancelAnimationFrame(previewRaf);previewRaf=0;}
+  raymarcher.setParams(getParams());
+}
+function regenerate(dragging){
   clearTimeout(debounceTimer);
   var p=getParams();
   if(lastHomogResult&&designKey(p)!==designKey(lastHomogResult.params))clearHomogResults();
-  if(raymarcher._fieldKey!=null&&noiseFieldKeyOf(p)===raymarcher._fieldKey){raymarcher.setParams(p);return;}
-  debounceTimer=setTimeout(function(){
-    raymarcher.setParams(getParams());
-  },300);
+  if(raymarcher._fieldKey!=null&&raymarcher._exact&&noiseFieldKeyOf(p)===raymarcher._fieldKey&&!fullPending){raymarcher.setParams(p);return;}
+  fullPending=true;
+  if(dragging===true&&PREVIEW.on&&raymarcher.gl&&!previewRaf){
+    previewRaf=requestAnimationFrame(function(){previewRaf=0;if(fullPending)raymarcher.setParams(getParams(),{preview:true});});
+  }
+  debounceTimer=setTimeout(runFull,300);
 }
+document.addEventListener('change',function(e){
+  var t=e.target;
+  if(fullPending&&t&&t.type==='range')runFull();
+});
 
 function onFlipHalf(){
   halfInvert=!halfInvert;
@@ -4862,7 +5010,7 @@ function onParamChange(input,displayId){
   var val=parseFloat(input.value);
   document.getElementById(displayId).textContent=(input.id==='octaves'||input.id==='seed')?val.toFixed(0):val.toFixed(2);
   updateFieldNotes();
-  regenerate();
+  regenerate(true);
 }
 
 window.onresize=function(){
@@ -4982,11 +5130,52 @@ function initStiffnessGL(){
   }
   sRotMat=smat3Mul(sRotAxisAngle(0,1,0,0.6),sRotAxisAngle(1,0,0,-0.3));
   sInitialized=true;
-  (function sloop(){requestAnimationFrame(sloop);drawStiffnessSurface();})();
+  glyphSetup();
   return true;
 }
 
+// Stiffness glyph loop: drawn on change, spun at <= 30 fps while on screen and the 3D view is
+// still, stopped off-screen, static under Reduce Motion. No frames at all otherwise.
+var glyphOnScreen=false,glyphDirty=false,glyphLast=0,glyphRaf=0,glyphIO=null;
+var GLYPH_SPIN=0.18;   // rad/s (was 0.003 rad per 60 Hz frame)
+var REDUCE_MOTION=window.matchMedia('(prefers-reduced-motion:reduce)');
+function glyphWake(){if(!glyphRaf&&sprog)glyphRaf=requestAnimationFrame(glyphFrame);}
+function glyphRedraw(){glyphDirty=true;glyphWake();}
+function glyphFrame(ts){
+  glyphRaf=0;
+  if(!sprog||!glyphOnScreen){glyphLast=0;return;}
+  var moving=!!(typeof raymarcher!=='undefined'&&raymarcher&&raymarcher.isMoving());
+  var spin=!moving&&!REDUCE_MOTION.matches;
+  if(glyphDirty){drawStiffnessSurface(0);glyphDirty=false;glyphLast=ts;}
+  else if(spin){
+    if(!glyphLast)glyphLast=ts;
+    else if(ts-glyphLast>=33){drawStiffnessSurface(Math.min((ts-glyphLast)/1000,0.1)*GLYPH_SPIN);glyphLast=ts;}
+  }else glyphLast=0;
+  if(glyphDirty||spin)glyphWake();
+  else if(moving)setTimeout(glyphWake,IDLE_MS);   // paused while the view moves; re-check after
+}
+function glyphSetup(){
+  var cv=document.getElementById('ellcv');
+  if(window.IntersectionObserver&&!glyphIO){
+    glyphIO=new IntersectionObserver(function(es){
+      var on=es[es.length-1].isIntersecting;
+      if(on&&!glyphOnScreen){glyphOnScreen=true;glyphDirty=true;glyphWake();}else glyphOnScreen=on;
+    });
+    glyphIO.observe(cv);
+  }else if(!glyphIO){glyphOnScreen=true;}
+  if(window.ResizeObserver)new ResizeObserver(glyphRedraw).observe(document.getElementById('ellcv-wrap')||cv);
+  if(REDUCE_MOTION.addEventListener)REDUCE_MOTION.addEventListener('change',glyphWake);
+  cv.addEventListener('webglcontextlost',function(e){e.preventDefault();sprog=null;});
+  cv.addEventListener('webglcontextrestored',function(){
+    squadBuf=sgl.createBuffer();sgl.bindBuffer(sgl.ARRAY_BUFFER,squadBuf);
+    sgl.bufferData(sgl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),sgl.STATIC_DRAW);
+    if(lastStiffArgs)rebuildStiffnessShader.apply(null,lastStiffArgs);
+  });
+}
+var lastStiffArgs=null;
+
 function rebuildStiffnessShader(Ex,Ey,Ez,Gxy,nu){
+  lastStiffArgs=[Ex,Ey,Ez,Gxy,nu];
   if(!sInitialized&&!initStiffnessGL())return;
   var Emean=(Ex+Ey+Ez)/3;
   sZoom=3.4*(Math.max(Ex,Ey,Ez)*1.08/Emean);
@@ -5003,17 +5192,19 @@ function rebuildStiffnessShader(Ex,Ey,Ez,Gxy,nu){
   suRes=sgl.getUniformLocation(sprog,'res');
   suRot=sgl.getUniformLocation(sprog,'rot');
   suZoom=sgl.getUniformLocation(sprog,'zoom');
+  glyphDirty=true;glyphWake();
 }
 
-function drawStiffnessSurface(){
+function drawStiffnessSurface(dAng){
   if(!sprog||!suRes)return;
+  drawStats.glyph++;
   var cv=document.getElementById('ellcv');
   if(!cv.offsetParent)return;   // homogenization panel hidden / scrolled out of layout
   var wrap=document.getElementById('ellcv-wrap');
   // Always sync canvas pixel dimensions from wrapper — keeps it square at any viewport width
   var w=Math.max(wrap?wrap.offsetWidth:cv.offsetWidth,40);
   if(cv.width!==w){cv.width=w;cv.height=w;}
-  sRotMat=smat3Mul(sRotAxisAngle(0,1,0,0.003),sRotMat);
+  if(dAng)sRotMat=smat3Mul(sRotAxisAngle(0,1,0,dAng),sRotMat);
   sRotMat=sOrthonorm(sRotMat);
   sgl.viewport(0,0,cv.width,cv.height);
   sgl.uniform2f(suRes,cv.width,cv.height);
@@ -5156,7 +5347,7 @@ function buildExportJSON(){
   var params=getParams();
   // normalization for exactly these settings (the preview's, unless a slider
   // moved within the last 300 ms and the prepass has not caught up)
-  var norm=(raymarcher._fieldKey===noiseFieldKeyOf(params))?{noiseMin:raymarcher.noiseMin,noiseMax:raymarcher.noiseMax}:noisePrepass(params);
+  var norm=(raymarcher._exact&&raymarcher._fieldKey===noiseFieldKeyOf(params))?{noiseMin:raymarcher.noiseMin,noiseMax:raymarcher.noiseMax}:noisePrepass(params);
   var hasOctaves=['fbm','ridged','billow','warp','veined'].indexOf(params.noiseType)>=0;
   var isWorley=['cellular','foam','strut'].indexOf(params.noiseType)>=0;
   var surface={
@@ -5242,10 +5433,8 @@ function onExportJSON(){
 }
 
 function onQualityChange(q){
-  currentQuality=q;
-  document.getElementById('btnQLow').classList.toggle('active',q==='low');
-  document.getElementById('btnQMed').classList.toggle('active',q==='medium');
-  document.getElementById('btnQHigh').classList.toggle('active',q==='high');
+  // No control any more: the bake is 192³. Kept as a test hook (gpu-parity.js bakes 'low' = 96³ for speed).
+  currentQuality=BAKE_N[q]?q:'high';
   updateFieldNotes();
   regenerate();
 }
@@ -5855,10 +6044,6 @@ html.f13w .lq-sl-val::before{left:-30px}
 
   var SECTIONS = [
     { title:'View', items:[
-      { id:'quality', label:'quality \u00b7 Low / Med / High', range:'96\u00b3 / 144\u00b3 / 192\u00b3', anchor:{into:'#qualityOverlay'},
-        what:'Resolution of the 3D preview: the field is baked on the GPU into a grid of this size.',
-        see:'Higher = finer detail in the preview, slower to re-bake after a field change; lower = faster.',
-        why:'Preview fidelity only \u2014 F13LD.mesh and F13LD.lab build the exported recipe at their own resolution.' },
       { id:'clip', label:'clip \u00b7 X / Y / Z', anchor:{into:'#clipOverlay'},
         what:'Cuts the preview cube with a plane normal to X, Y or Z; drag the ring to move it.',
         see:'Shows the inside of the structure; cut faces are shaded.',
@@ -6112,7 +6297,7 @@ html.f13w .lq-sl-val::before{left:-30px}
 (function(){
   'use strict';
   var UI=window.F13UI=window.F13UI||{};
-  var HELP_TARGET={quality:'#qualityOverlay',clip:'#w-clip,#clipOverlay',noisetype:'#noiseType',distance:'#distanceMetric',jitter:'#jitter',
+  var HELP_TARGET={clip:'#w-clip,#clipOverlay',noisetype:'#noiseType',distance:'#distanceMetric',jitter:'#jitter',
     frequency:'#frequency',seed:'#seed',axisscale:'#scaleX',octaves:'#octaves',lacunarity:'#lacunarity',gain:'#gain',
     warp:'#warpStrength',veinturb:'#veinTurb',veinfreq:'#veinFreq',curlstep:'#curlStep',potscale:'#potentialScale',
     topology:'#btnSheet',flip:'#flipBtn',center:'#isoLevel',halfwidth:'#thickness',grid:'#homoGrid',es:'#homoEs',nu:'#homoNu',
@@ -6137,7 +6322,7 @@ html.f13w .lq-sl-val::before{left:-30px}
       if(UI.message&&WHEN[id])UI.message('This control shows for '+WHEN[id]+'.');
       return false;
     }
-    var row=el.closest('.sc-group,#w-clip,#clipOverlay,#qualityOverlay')||el;
+    var row=el.closest('.sc-group,#w-clip,#clipOverlay')||el;
     var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
     row.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'});
     row.classList.remove('f13w-flash');void row.offsetWidth;row.classList.add('f13w-flash');
