@@ -573,7 +573,7 @@ body .f13h-drawer{top:var(--hdr-h);max-height:calc(100dvh - var(--hdr-h) - 16px)
 </div>
 </div>
 
-<script id="liquid-ui">/* liquid-ui (mshomper/liquid-ui @ dcb3106) — core + widgets bundle. Do not edit here; edit the kit and rebuild. */
+<script id="liquid-ui">/* liquid-ui (mshomper/liquid-ui @ f79aeaf) — core + widgets bundle. Do not edit here; edit the kit and rebuild. */
 /* ============================================================================
    Liquid UI core — SDF-shaded "liquid" controls for the web.
    One shared WebGL context renders every component into its own 2D canvas.
@@ -1959,6 +1959,7 @@ Liquid.ui = Liquid.ui || {}; Liquid.uiDemo = Liquid.uiDemo || [];
   transition: opacity 160ms ease-out, filter 160ms ease-out, transform 160ms ease-out, color 160ms ease-out; }
 .lq-ws-lab{ position:absolute; left:50%; transform:translate(-50%,-50%); font-size:11px; font-weight:650; letter-spacing:.01em; white-space:nowrap;
   transition: color 160ms ease-out; }
+.lq-ws-tab.dis .lq-ws-ic, .lq-ws-tab.dis .lq-ws-lab{ opacity:.5; }   /* disabled item: dimmed, still opens */
 .lq-ws-tab.near .lq-ws-ic{ color:${INK}; }
 .lq-ws-tab.lifted .lq-ws-lab{ color:oklch(var(--al) var(--ac) var(--ah)); }
 .lq-ws.h .lq-ws-tab.lifted .lq-ws-ic{ opacity:0; filter:blur(4px); transform:translateY(-12px) scale(.7); }
@@ -1993,6 +1994,7 @@ Liquid.ui = Liquid.ui || {}; Liquid.uiDemo = Liquid.uiDemo || [];
     if (!opts.badgeAccent && Math.abs(base.h - badgeAcc.h) < 30) badgeAcc = Liquid.ACCENTS.amber;
     const idx = id => T.findIndex(t => t.id === id);
     let target = Math.max(0, idx(opts.value)), disabled = false, ready = false;
+    const dis = T.map(t => !!t.disabled);   // per-item disabled: dimmed (tab and bead), aria-disabled, but still selectable
 
     const G = horiz
       ? { M: 2, R: 22, gap: 5, barT: 24, barH: 58, corner: 22, iconOff: 21, labOff: 43, H: 84 }
@@ -2126,6 +2128,8 @@ void accentAt(vec2 p, inout vec3 A, inout vec3 AD){   // each pixel takes the co
       surf.set('uCorner', G.corner).set('uRn', G.R + G.gap).set('uR', G.R).set('uScale', sc);
       const f = Math.min(Math.max((head.x - G.cs[0]) / G.slotW, 0), N - 1), i0 = Math.floor(f), i1 = Math.min(i0 + 1, N - 1);
       surf.setAccent(Liquid.mixAccent(accOf(i0), accOf(i1), f - i0));
+      const dm = (dis[i0] ? 0.5 : 1) * (1 - (f - i0)) + (dis[i1] ? 0.5 : 1) * (f - i0);   // bead dims as it rides over a disabled item
+      surf.setAccentOpacity(dm); bead.style.opacity = dm;
       surf.draw();
       bead.style.transform = `translate(${bx}px, ${by}px) scale(${sc})`;
       const n = nearest(head.x);
@@ -2235,6 +2239,13 @@ void accentAt(vec2 p, inout vec3 A, inout vec3 AD){   // each pixel takes the co
       els[i].setAttribute('aria-label', v === 'dot' ? `${t}, new` : (typeof v === 'number' && v > 0) ? `${t}, ${v}` : t);
     }
     T.forEach((_, i) => label(i));
+    function markDis(i) { els[i].classList.toggle('dis', dis[i]); if (dis[i]) els[i].setAttribute('aria-disabled', 'true'); else els[i].removeAttribute('aria-disabled'); }
+    T.forEach((_, i) => markDis(i));
+    // setItemState(id, { disabled }): dim / restore one item. It stays focusable and selectable (the app shows a note).
+    function setItemState(id, { disabled: d } = {}) {
+      const i = idx(id); if (i < 0 || d === undefined || dis[i] === !!d) return;
+      dis[i] = !!d; markDis(i); anim.wake(); write();
+    }
 
     // setBadge(id, value, { accent }): value = number | 'dot' | null; accent (per call) defaults to the badge accent
     function setBadge(id, v, { accent } = {}) {
@@ -2271,7 +2282,7 @@ void accentAt(vec2 p, inout vec3 A, inout vec3 AD){   // each pixel takes the co
         } else select(i, false, false);
         if (!silent && opts.onChange) opts.onChange(T[i].id);
       },
-      setBadge,
+      setBadge, setItemState,
       setDisabled(b) { disabled = !!b; host.setAttribute('aria-disabled', disabled); els.forEach(el => { el.disabled = disabled; }); },
       redraw: write,
       destroy() {
@@ -2984,7 +2995,7 @@ Liquid.ui = Liquid.ui || {}; Liquid.uiDemo = Liquid.uiDemo || [];
 .lq-sl-val{ position:relative; flex:none; pointer-events:auto; background:none; border:0; margin:0; padding:0 2px; border-radius:5px;
   font:inherit; font-family:${MONO}; font-size:13px; line-height:18px; font-variant-numeric:tabular-nums; color:${INK};
   cursor:text; white-space:nowrap; transition:color 140ms ease-out; }
-.lq-sl-val::before{ content:''; position:absolute; left:-14px; right:-8px; top:-4px; bottom:-22px; }
+.lq-sl-val::before{ content:''; position:absolute; right:-8px; width:max(calc(100% + 22px), 52px); top:-4px; bottom:-22px; }   /* hit area >= 44 x 44 even for 1-char values (the value sits at the host's right edge, which clips the 8 px; it grows leftwards) */
 .lq-sl-val:focus-visible{ outline:none; box-shadow:0 0 0 2px oklch(var(--al) var(--ac) var(--ah) / .45); }
 .lq-sl-unit{ margin-left:.35em; color:${DIM}; }
 .lq-sl.grab .lq-sl-num{ color:${ACC}; }
@@ -5588,7 +5599,7 @@ html.f13w .f13w-slider{width:100%}
 html.f13w .sl>.row-extra{margin-top:2px}
 .f13w-lab{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px}
 .f13w-lab>label{font-size:13px;font-weight:550;line-height:18px;color:var(--ink-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.lq-sl-head .f13h-i{pointer-events:auto;flex:none}
+.lq-sl-head .f13h-i{pointer-events:auto;flex:none;z-index:3}   /* z: its 44px hit box sits above the track's hit box */
 /* fraction labels (⅛ ¼ …): mono faces lack the glyphs, so use the UI face for those sliders */
 .f13w-frac .lq-sl-num{font-family:var(--lq-font);font-size:15px}
 
@@ -5607,7 +5618,9 @@ html.f13w #w-clip>.clip-lbl{margin:0}
 
 /* sections */
 html.f13w #sectionsRail>.f13w-rail{margin:14px 0 0 4px}
-html.f13w .sb-fallback{display:none}
+html.f13w .sb-fallback,html.f13w #sectionsRail .sb-fallback,html.f13w #sectionsBar .sb-fallback{display:none}   /* id rules in a tool's stage-2 CSS would otherwise win */
+/* the clip overlay's native pills give way to the clip radio (the wire reuses its .clip-lbl) */
+html.f13w.f13w-clip #clipOverlay{display:none}
 html.f13w #sectionsBar{border-top:none;padding:0 8px env(safe-area-inset-bottom)}
 
 /* help: "show" jumps from a drawer card to its control */
@@ -5634,8 +5647,6 @@ html.f13w #termlist .sw.tog{display:none}           rebuilt rows: hide natives b
 /* ── F13LD.noise · widget rules ── */
 html.f13w #grp-mode{align-items:center}
 html.f13w #flipRow>label{margin-right:auto}
-/* kit: the slider value button's hit box is text + 22px wide, under 44px for one-character values ("0", "4") */
-html.f13w .lq-sl-val::before{left:-30px}
 </style>
 <script id="f13ui-wire">/* ============================================================================
    F13LD UI template · f13ui-wire.js — mounts liquid widgets over a tool's native controls.
@@ -5650,12 +5661,17 @@ html.f13w .lq-sl-val::before{left:-30px}
    Only the CONFIG block changes per tool. Requires: liquid-ui bundle, layout.js (window.F13UI).
    No WebGL → nothing mounts, html.f13w is never set, the native controls remain.
    ========================================================================== */
-(function(){
+(function F13Wire(){
   'use strict';
+  /* Init timing: wait for the DOM (and one task after DOMContentLoaded, so handlers the app registered
+     later have run). Tools no longer reorder their code; a view menu built later still gets mounted below. */
+  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',()=>setTimeout(F13Wire,0),{once:true});return;}
   if(typeof Liquid==='undefined'||!Liquid.ok||!Liquid.ui)return;
+  if(window.F13UI&&window.F13UI.w&&window.F13UI.w.__wired)return;
   const $=id=>document.getElementById(id);
   const UI=window.F13UI=window.F13UI||{};
   const W=UI.w={};                                                   // mounted widgets (scripts/tests)
+  Object.defineProperty(W,'__wired',{value:true});
 
   /* ============ PER-TOOL CONFIG ======================================== */
   const CONFIG={
@@ -5744,7 +5760,11 @@ html.f13w .lq-sl-val::before{left:-30px}
     quiet=mirrorValue(inp,HTMLInputElement.prototype,v=>w.set(+v));
     if(lab){                                                         // the row's own <label> becomes the widget label (help "i" stays beside it)
       const ks=host.querySelector('.lq-sl-label'),wrap=document.createElement('span');
-      wrap.className='f13w-lab';lab.id=ks.id;ks.removeAttribute('id');lab.removeAttribute('for');
+      wrap.className='f13w-lab';
+      if(lab.id){                                                    // the app / help engine address the label by id: keep it, point the widget's aria-labelledby at it
+        host.querySelectorAll('[aria-labelledby~="'+ks.id+'"]').forEach(e=>e.setAttribute('aria-labelledby',e.getAttribute('aria-labelledby').split(/\s+/).map(t=>t===ks.id?lab.id:t).join(' ')));
+      }else lab.id=ks.id;
+      ks.removeAttribute('id');lab.removeAttribute('for');
       wrap.appendChild(lab);ks.replaceWith(wrap);
     }
     if(hintEl)watch(hintEl,()=>w.setHint(hintOf()));
@@ -5815,14 +5835,27 @@ html.f13w .lq-sl-val::before{left:-30px}
     W[s.id||s.btn]=w;
   });
   // shared view menu: checkbox rows → label-first toggles; its reset sets .checked silently, so resync after it
-  const vp=CONFIG.viewMenu&&document.querySelector('#cw .f13v-p');
-  W.view=vp?[...vp.querySelectorAll('input[type=checkbox]')].map(cb=>{
-    const row=cb.closest('label')||cb,host=tgHost('f13w-tg-menu');
-    row.before(host);row.setAttribute('data-native','toggle');
-    return {cb,w:Liquid.ui.toggle(host,{...TG,checked:cb.checked,label:row.textContent.trim(),labelFirst:true,
-      onChange:v=>{cb.checked=v;fire(cb,'change');}})};
-  }):[];
-  if(vp){const r=vp.querySelector('.f13v-r');if(r)r.addEventListener('click',()=>W.view.forEach(({cb,w})=>w.set(cb.checked)));}
+  W.view=[];
+  function mountView(){                                              // true once the menu exists and is mounted
+    const vp=document.querySelector('#cw .f13v-p');if(!vp)return false;
+    const cbs=[...vp.querySelectorAll('input[type=checkbox]')].filter(cb=>!cb.closest('[data-native]'));if(!cbs.length)return false;
+    cbs.forEach(cb=>{
+      const row=cb.closest('label')||cb,host=tgHost('f13w-tg-menu');
+      row.before(host);row.setAttribute('data-native','toggle');
+      W.view.push({cb,w:Liquid.ui.toggle(host,{...TG,checked:cb.checked,label:row.textContent.trim(),labelFirst:true,
+        onChange:v=>{cb.checked=v;fire(cb,'change');}})});
+    });
+    const r=vp.querySelector('.f13v-r');if(r)r.addEventListener('click',()=>W.view.forEach(({cb,w})=>w.set(cb.checked)));
+    return true;
+  }
+  if(CONFIG.viewMenu&&!mountView()){                                 // the menu may be built after us (the shared script, or the app's own handler): watch briefly
+    const mo=new MutationObserver(()=>{if(mountView())stop();});
+    const stop=()=>{mo.disconnect();clearTimeout(tm);window.removeEventListener('load',onLoad);};
+    const onLoad=()=>{if(mountView())stop();};
+    const tm=setTimeout(stop,5000);
+    mo.observe(document.documentElement,{childList:true,subtree:true});
+    window.addEventListener('load',onLoad);
+  }
 
   // ---- run → progress button (synchronous solvers: busy slosh, then flood when results land) ----
   let running=false;
@@ -5842,7 +5875,9 @@ html.f13w .lq-sl-val::before{left:-30px}
   // ---- clip radio (axis accents; tap the active axis to release) ----
   if(CONFIG.clip&&$(CONFIG.clip.host)){
     const c=CONFIG.clip,host=$(c.host);
-    host.innerHTML='<span class="clip-lbl">clip</span><div></div>';
+    const lbl=host.querySelector('.clip-lbl')||document.querySelector('#clipOverlay .clip-lbl')||Object.assign(document.createElement('span'),{className:'clip-lbl',textContent:'clip'});
+    host.textContent='';host.append(lbl,document.createElement('div'));   // an existing label (and its styling) is reused
+    document.documentElement.classList.add('f13w-clip');                  // hides the native #clipOverlay pills
     const AX=['x','y','z'];
     W.clip=Liquid.ui.radio(host.lastChild,{options:AX.map((a,i)=>({value:i+1,label:a.toUpperCase(),accent:Liquid.ACCENTS['axis'+a.toUpperCase()]})),
       value:c.get()||null,allowNone:true,orientation:'horizontal',size:'sm',ariaLabel:'Clip plane',
@@ -5893,11 +5928,17 @@ html.f13w .lq-sl-val::before{left:-30px}
 
   // ---- sections: rail (desktop) + tab bar (phone), results badge ----
   function mk(parent,cls){const d=document.createElement('div');d.className=cls;parent.appendChild(d);return d;}
+  CONFIG.sections.forEach(s=>{                                       // a section icon not in Liquid.ICONS: reuse the fallback tab's drawn svg
+    const svg=document.querySelector('.sb-fallback [data-section="'+s.id+'"] svg,#sectionsBar [data-section="'+s.id+'"] svg');
+    if(svg&&!Liquid.ICONS[s.icon])Liquid.ICONS[s.icon]=svg.innerHTML;
+  });
   W.rail=Liquid.ui.sections(mk($('sectionsRail'),'f13w-rail'),{items:CONFIG.sections,value:UI.active,orientation:'vertical',
     accent:ACC,ariaLabel:'Sections',onChange:id=>UI.showSection(id)});
   W.bar=Liquid.ui.sections(mk($('sectionsBar'),'f13w-bar'),{items:CONFIG.sections,value:UI.active,orientation:'horizontal',
     accent:ACC,ariaLabel:'Sections',onChange:id=>UI.showSection(id)});
-  let badge=null;                                                    // 'running' | 'new' | 'stale' | null
+  // per-section disabled: dimmed, still opens (the section shows its own note). CONFIG.sections[i].disabled for the initial state.
+  UI.setSectionDisabled=(id,on)=>{W.rail.setItemState(id,{disabled:!!on});W.bar.setItemState(id,{disabled:!!on});};
+  let badge=null;                                                   // 'running' | 'new' | 'stale' | null
   const A=CONFIG.analyzeSection;
   function setBadge(b){if(!A)return;badge=b;const v=b?'dot':null,o={accent:b==='stale'?'amber':'coral'};W.rail.setBadge(A,v,o);W.bar.setBadge(A,v,o);}
   const seen=()=>UI.active===A;
@@ -5913,8 +5954,14 @@ html.f13w .lq-sl-val::before{left:-30px}
     const el=typeof sel==='string'?document.querySelector(sel):sel;if(!el)return false;
     const sec=UI.sectionOf(el);if(sec)UI.showSection(sec);
     if(UI.isPhone()&&UI.setSheet)UI.setSheet('full');
-    if(!el.getClientRects().length)return false;
-    const row=el.closest('.sc-group')||el;
+    // natives are hidden ([data-native]): land on the visible row, else the widget mounted beside the native, else the nearest visible ancestor
+    const vis=n=>!!(n&&n.getClientRects().length);
+    let row=el.closest('.sc-group')||el;
+    if(!vis(row)){
+      const sib=[el.nextElementSibling,el.previousElementSibling].find(n=>n&&/(^|\s)f13w-/.test(n.className)&&vis(n));
+      row=sib||(()=>{let n=el.parentElement;while(n&&!vis(n))n=n.parentElement;return n&&n!==document.body&&n!==document.documentElement?n:null;})();
+    }
+    if(!row)return false;
     row.scrollIntoView({block:'center',behavior:Liquid.state.reduce?'auto':'smooth'});
     row.classList.remove('f13w-flash');void row.offsetWidth;row.classList.add('f13w-flash');
     setTimeout(()=>row.classList.remove('f13w-flash'),1400);
