@@ -1,0 +1,89 @@
+# F13LD.noise — UI refresh verification (stage 6)
+
+Branch `ui-refresh` at `a15d99b`, compared with `main` (`b9fdd74`, v0.12.0). 2026-11-25.
+Headless Chrome (Playwright, swiftshader, DPR 1 unless noted) on a shared machine. Timing numbers are for ratios only.
+No application code was changed.
+
+**Verdict: nearly ready, with two functional defects and one target-size failure to fix first.** Export, recipe import, render cost, layout and parity all pass. Fix before Matt's click test: (1) help "show" for controls hidden by the noise type, (2) the Recipe menu closing by itself, (3) the help (i) hit areas on slider rows.
+
+## Checklist
+
+| # | Item | Result | Evidence / counts |
+|---|---|---|---|
+| 1 | Page errors, desktop + phone | PASS | 0 page errors and 0 console errors at 390 / 700 / 1024 / 1440, and in every other run (export, recipe, stress, help, shots, no-WebGL, Reduce Motion) |
+| 2 | Export JSON byte-identical to `main` (≥ 5 states) | PASS | **10 / 10** (timestamp aside). 8 states (default; fbm o6 lac 2.5 g .6 s42; cellular manhattan j .9 sx 2 half + flip; veined solid; curl sheet; warp seed 999 f 1; strut chebyshev f .01; billow o8), 1 mid-drag (preview on screen), 1 after homogenization at 32³. New page driven through widgets, `main` through native inputs. After an edit that follows a run, `main` keeps the stale `homogenization` block and the new page drops it; everything else is identical (decided change) |
+| 3 | Every mapped control is a widget or justified native; no visible natives | PASS | Mounted: 16 sliders, 3 dropdowns, topology segmented, flip toggle, run button, clip radio, 5 view-menu toggles, Recipe menu, rail, tab bar. Quality buttons removed (decided). Native and visible by design: E_s, ν, help trigger, 20 (i), help close, view-menu reset. **0 visible native select / range / checkbox** over 72 type × section × width combinations |
+| 4 | One section at a time; rail and tab bar in sync across the breakpoint | PASS | Exactly one `.sec` shown in all 72 combinations. Rail tap Cell at 1024 → 700: bar shows Cell. Bar tap Analyze at 700 → 1024: rail shows Analyze. 899 ↔ 900 px swap keeps the section. Arrow-down on the rail moves to the next section, bar follows |
+| 5 | Help (i) count = 20; every "show" lands | PARTIAL | (i) = **20** at every width. 24 cards, 24 with "show"; **24 / 24 land** on their row (in view, on top, drawer closed) when the control is visible. **Fails:** for controls hidden by the current noise type or topology (12 cards), "show" flashes the whole section and shows no message (defect D1). Phone: "show" for clip opens the sheet over the clip radio (D5) |
+| 6 | No horizontal scroll at 390 / 700 / 1024 / 1440 | PASS | Page, body and control column: 0 px over 72 combinations; no element past the viewport edge |
+| 7 | No text under 11 px | PARTIAL | Before a run: 0. After a homogenization run: the result subscripts (E**x**, E**y**, E**z**, G**xy**, ν**eff**) are **9.17 px** (D4). Sizes in use: 11 / 13 / 15 / 20, plus 17 px in the shared F13LD logo |
+| 8 | Targets ≥ 44 px | FAIL | Measured as the contiguous area that actually receives the hit, not the pseudo-element box. **13 slider-row (i)s: 31 × 20 px** (track above and below, slider to the right cover their 44 px box) (D3). Also: sheet handle 34 px tall, view-menu reset 54 × 31, (i) beside noise / distance / topology 39 × 44, grid (i) 44 × 35. Slider value buttons, dropdowns, segmented, toggles, rail, bar, Recipe items, E_s / ν: all ≥ 44 |
+| 9 | Slider drag: 0 compiles, handler ≈ 0 | PASS | 6 sliders × 30 inputs (frequency, center, half-width, scale X, seed, octaves): **0 links**, handler median 0.2–0.3 ms (max 11–13 ms on a field slider tick, `main` max 5 ms). Real mouse drag on the frequency and center widgets: 0 links, `drawStats.compile` +0. Noise type change: 1 link the first time, 0 when switching back |
+| 10 | Interactive vs rest timing vs `main`; idle 0 draws | PASS | See timing table. Idle 1 s: **0 draws, 0 glyph draws, 0 rAF** (`main`: 0 draws, 54–61 rAF/s) |
+| 11 | Stall stress (300–1500 ms stalls, releases outside the window) | PASS | 12 rounds each on frequency, center and seed. Worst accent coverage of the slider canvas **7.6–8.2 %** (rest 1–4 %), never a full-canvas fill. dt 0–33 ms, no non-finite uniforms, native = widget value after each run. "grab" class stuck after a lost release on 2 of 3 sliders, cleared by the next pointer move |
+| 12 | Field view of every liquid widget, rest + mid-motion (0.2×) | PASS | Rail, tab bar, segmented, sliders (incl. detent notches), flip toggle, clip radio, dropdown, run button, Recipe button and menu: smooth iso-lines, no seams or jumps, at rest and mid-motion (`verify-*-fieldview-*.png`) |
+| 13 | Reduce Motion | PASS | `prefers-reduced-motion` emulated: squash and scale uniforms stay 1, slider bead scale 0.99–1.05 (normal 0.84–1.21; small tap pop remains, D9). Drag, rail, segmented all work |
+| 14 | No WebGL: natives usable | PASS | `--disable-3d-apis`: no `html.f13w`, native select / ranges / buttons visible and drive the state (type, frequency, topology land in the export), fallback section tabs switch sections, header shows Queue / Mesh / Lab, status says "The 3D view needs WebGL2 — homogenization and export still work". 0 errors, desktop + phone |
+| 15 | Recipe round-trip ≥ 60 + edge cases + entry points | PASS | **72 / 72** random states (7–8 per noise type; sheet 25, half 11, half + flip 13, solid 23), 0 warnings; E_s / ν / grid restored 72 / 72. Foreign tpms / grain / wave named and refused; untagged non-noise, array, no-meta refused; nothing changed on refusal. Rev-1 imports with warnings; rev 3 refused; newer major warns; unknown type refused; out-of-range and off-step clamped / rounded with warnings; non-number kept; unknown keys ignored; bad JSON, `.txt` file, non-recipe paste handled; file input, drop, paste and Undo all restore exactly; paste inside E_s ignored; widgets follow the import |
+| 16 | Recipe menu by touch | PARTIAL | Opens by touch at 390 and 430; items Open recipe… / Export JSON / Queue (offline) / Mesh / Lab, all 44 px tall; Open recipe… opens the file chooser; Mesh opens `f13ld.mesh/?r=…`. **But** the menu closes by itself when the queue button mounts while it is open (D2) |
+| 17 | `tests/gpu-parity.js` | PASS | 19 / 19 cases, file URL, quality low (96³): "PASS — the GPU preview bakes the same field the CPU exports" |
+| 18 | Parity markers; SHADE / VIEW identical to the other tools | PASS | Each marker present once. F13LD-SHADE + F13LD-VIEW block md5 `3a445ed8b8ca` in noise (branch and `main`), tpms, grain, beam, wave, bundle, foam. `DeterministicNoise` and `noiseGLSL` identical to `main` |
+| 19 | Header fits at 390 | PASS | One row, 48 px, right edge 389 px, no overflow |
+| 20 | Design rules | PARTIAL | Tokens in OKLCH (tool CSS has no hex outside comments and the `#000` mask); help theme block still hex. No emoji or text glyph icons visible (`◐ view` and help `×` are font-size 0 under drawn icons; `×` remains as the scale unit "1.00×", a unit, not an icon). Motion ≤ 300 ms except the 1.4 s help "flash" highlight. Wording terse. Off-palette label "Lime edges" comes from the shared view block |
+| 21 | Screenshots read | PASS | 55 `verify-*.png`, read; see list below |
+
+## Timing vs `main`
+
+Canvas fixed at 1000 × 400, DPR 1, swiftshader. Minimum over 3 rounds of the per-round median (machine shared, run with nothing else of mine running). `main` = default 144³ bake, interactive at 0.55× size; `main@192` = same bake size as the new page.
+
+| | `main` | `main@192` | new |
+|---|---|---|---|
+| Interactive frame | 15.1 ms (0.55×, 640 steps) | 16.7 ms | **10.4** / 18.5 / 34.3 ms at scale 0.4 / 0.6 / 0.85 (160 steps) |
+| Rest frame, one pass | 44.6 ms (blocks one frame) | 55.4 ms | 48.0 ms |
+| Rest frame as shipped | 44.6 ms block | 55.4 ms block | **5 strips, longest 17.1 ms** (total 53.2) |
+| Tier switch (interactive + rest) | 60.9 ms | 71.2 ms | 75.0 ms |
+| Idle, 1 s | 0 draws, 54–61 rAF | 0 draws, 59–61 rAF | **0 draws, 0 glyph, 0 rAF** |
+| Field slider tick → new field resident (simplex default) | 316–413 ms (300 ms debounce + prepass) | — | **8–59 ms** (preview bake) |
+| Compiles per 30-tick drag | 0 | — | 0 |
+
+The adaptive scale settles at 0.4 on swiftshader, so the interactive frame is about 1.5× cheaper than `main`. Longest blocking frame at rest is 2.6× shorter. The tier switch costs about 23 % more than `main` (rest is 640 steps at 192³), as stage 4 noted.
+
+## Defects (ranked)
+
+| # | Sev | Defect | Repro |
+|---|---|---|---|
+| D1 | M | **Help "show" for hidden controls flashes the whole section, with no message.** `script#f13ui-help-show` sets `F13UI.revealControl` (with the "This control shows for …" messages), but since the stage-6 re-vendor the wire initialises after DOMContentLoaded and overwrites it with the template version. `F13UI.revealControl.toString()` has no "shows for". Affects 12 cards: distance, jitter, octaves, lacunarity, gain, warp, vein turbulence, vein frequency, curl step, potential scale, flip, half-width | Simplex, sheet. Help → "octaves" card → show: the whole Field section flashes, header stays empty. Half-solid → "half-width" → show: whole Volume section flashes |
+| D2 | M | **Recipe menu closes by itself** when the queue button changes while it is open. The wire's watch on `.fh-right` calls `W.recipe.setItems`, which closes the menu. Happens in the first ~2 s after load (offline fallback mounts after a 1.5 s retry; the real client mounting adds "Choose queue…" the same way). Seen on 3 of 4 fresh loads when tapped early (390, 430, 700); `verify-phone-recipe-menu.png` caught it half-closed | Load, tap Recipe within ~2 s: opens, closes ~0.3 s later. Deterministic: open the menu on a settled page, then `document.getElementById('f13ldq-fallback').remove()` → menu closes |
+| D3 | M | **Help (i) on slider rows has a 31 × 20 px effective target.** The 44 px `::after` box is covered by the slider track above and below and the slider host to the right. The stage logs counted the pseudo-element size, not the area that receives the hit. Also sheet handle (34 px tall) and view-menu reset (31 px tall) | Desktop or phone, Field section: `elementFromPoint` 11 px below the frequency (i) centre hits `.lq-sl-track`, 16 px right hits `.f13w-slider` |
+| D4 | L | Result subscripts 9.17 px (< 11 px minimum): E_x, E_y, E_z, G_xy, ν_eff labels | Analyze → Run homogenization; `sub` elements in the metric cards |
+| D5 | L | Phone: help "show" for clip opens the sheet to full, which covers the clip radio; the flash lands under the sheet | 390 wide, help → clip → show |
+| D6 | L | Interactive speckle on thin walls: single dark pixels along wall rims at scale 0.4 (`verify-render-int04-fbm-0.05.png` vs `-rest-`); a few at 0.85. Interactive frames have no shadows, so the tier switch visibly darkens the part. `verify-desktop-reduce-motion.png` (solid, caught on an interactive frame) also shows stair-stepped edges and short white streaks on the cut faces. Clears at rest. Mild | fbm, 6 octaves, half-width 0.05, orbit |
+| D7 | L | Curl preview mis-scale is small at the defaults: preview norm max 9.35 vs exact 9.77; at curl step 0.3 norm min −0.10 vs −0.35. Covered area differs by 1.0–2.3 % of the frame, the same order as cellular (2.2 %) and fbm (1.1 %). Preview and exact look nearly the same (`verify-render-curl-preview.png` / `-full.png`). The "off by 3.2" of stage 4 did not reproduce at these settings | Curl, drag curl step; or `raymarcher.setParams(getParams(),{preview:true})` |
+| D8 | L | Tier switch 75 ms vs `main` 61 ms (rest frame is 640 steps at 192³) | Timing table |
+| D9 | L | Reduce Motion: the slider bead still pops to scale 1.05 on tap | Reduced-motion context, tap a slider track |
+| D10 | L | Help "show" flash runs 1.4 s (a highlight, but over the 300 ms motion rule; not checked under Reduce Motion). Help theme `#f13h-theme` still uses hex colours. "Lime edges" label in a coral tool (shared view block) | — |
+
+**Slider bead at max (asked by Matt).** Not a real overflow. At rest at 1.00 the bead's right edge is 1 px inside the slider host (desktop and phone). The bead (radius 9.5) is fatter than the track end cap (6.5), so it overhangs the track end by 3 px by design. Right after an app write (import, Undo) the spring overshoots: on the phone the bead edge reaches 7 px past the host at ~120 ms and is back by ~200 ms. The column has 16 px of right padding, so the bead is never clipped. `stage5-phone-import-undo.png` was taken mid-animation.
+
+**Rev-1 warning (for Matt).** Shown as the note under "Imported FBM · Undo":
+
+> Made with noise revision 1: the shape here and in new exports uses revision 2.
+
+With `smoothing` ≠ 0 a second note follows: "Smoothing was removed in v0.12; ignored." Revision 3 or higher is refused with "This recipe uses noise revision 3; this version builds revision 2. Reload for the latest F13LD.noise." Possible plainer wording for revision 1: "Made with noise revision 1. Shown and exported as revision 2, so the shape may differ."
+
+## Screenshots (`docs/ui-audit/`)
+
+| File | What |
+|---|---|
+| `verify-desktop-{field,volume,volume-half,cell,analyze,analyze-end}.png` | Each section at 1440 × 900 (veined; analyze after a 32³ run) |
+| `verify-phone-{field,volume,volume-half,cell,analyze}.png` | Same at 390 × 844, sheet full |
+| `verify-{desktop,phone}-recipe-menu.png` | Recipe menu open (desktop full; phone caught closing, D2) |
+| `verify-{390,430,700}-recipe-menu-settled.png` | Recipe menu settled after a second tap |
+| `verify-{desktop,phone}-noise-dropdown.png`, `-viewmenu.png`, `-help.png` | Menus and help drawer open |
+| `verify-{desktop,phone}-freq-max-rest.png`, `verify-phone-freq-max-drag.png` | Frequency bead at 1.00, at rest and dragged past the end |
+| `verify-{desktop,phone}-fieldview-rest-{field,volume,analyze,recipe}.png` | Field view at rest |
+| `verify-{desktop,phone}-fieldview-mid-{volume,toggle,sections,clip}.png` | Field view mid-motion, 0.2× |
+| `verify-desktop-reduce-motion.png` | Reduce Motion |
+| `verify-{desktop,phone}-nowebgl.png` | No WebGL fallback |
+| `verify-render-{int04,int085,rest}-{simplex-0.15,simplex-0.03,fbm-0.05}.png` | Interactive (scale 0.4 / 0.85) vs rest frames, thin walls |
+| `verify-render-curl-{preview,full}.png` | Curl preview bake vs exact bake |
