@@ -148,3 +148,76 @@ D6–D10 from the first verify were not re-measured. The code paths they touch d
 ### Screenshots (`docs/ui-audit/reverify-*.png`, read)
 
 `reverify-{desktop,phone}-{field,volume,volume-half-flip,cell,analyze}.png` (fbm, analyze after a 32³ run), `reverify-phone-peek.png`, `reverify-{desktop,phone}-recipe-menu.png` (opened on first availability, fresh load), `reverify-{desktop,phone}-recipe-menu-settled.png`, `reverify-{desktop,phone}-help-note-octaves.png` (hidden-control note). In `reverify-phone-analyze.png` the run button is caught mid-animation: the accent pill fades over about 3 s. `a15d99b` does the same.
+
+## Final verify (fffc119)
+
+Branch `ui-refresh` at `fffc119` (kit liquid-ui 6c2c322, bundle header d9980c5), against `main` (`b9fdd74`, v0.12.0). 2026-11-25, headless Chrome (Playwright, swiftshader, DPR 1) on a shared machine that sat at 100 % CPU from other work during this run, so timing is for ratios only. No application code changed. Blocking rule (Matt): only things that break use block; targets near 44 px and cosmetic items are notes.
+
+**Verdict: READY FOR MATT.** Every checklist item passes. R1, R2, R3 and D5 from the re-verify are fixed, and D1–D4 stay fixed. Nothing blocks. The notes below are near-44 targets and cosmetic items.
+
+### Checklist
+
+| # | Item | Result | Counts |
+|---|---|---|---|
+| 1 | Page errors | PASS | 0 page errors and 0 console errors at 390 / 430 / 700 / 1024 / 1440, in every run (audit, OVERLAP, export, round-trip, edge cases, help, menu ×12, perf, stress, timing, shots, Reduce Motion, no-WebGL) |
+| 2 | Export = `main` | PASS | **10 / 10** (timestamp aside): 8 states (default; fbm o6; cellular manhattan half + flip; veined solid; curl sheet; warp seed 999; strut chebyshev; billow o8), 1 mid-drag (preview on screen, `_exact` false), 1 homogenized at 32³. Editing after a run: only the decided `homogenization` drop. A real tap on Recipe → Export JSON downloads `noise_veined_….json` at 390 and 1440 |
+| 3 | Control map, no visible natives | PASS | 16 sliders, 3 dropdowns, segmented, flip toggle, run, clip radio, 5 view toggles, Recipe menu, rail, bar mounted. **0 visible native select / range / checkbox** over 72 type × section × width combinations |
+| 4 | One section; rail / bar sync | PASS | Exactly one `.sec` in all 72 combinations. Real mouse clicks: rail Cell at 1024 → 700 bar shows Cell; bar Analyze at 700 → 1024 rail shows Analyze; 899 ↔ 900 keeps the section; ArrowUp on the rail moves it and the bar follows |
+| 5 | Help (i) and "show" | PASS | (i) = **20** at every width, 24 cards with show, no duplicate buttons. Desktop: 25 land (in view, on top, drawer closed) + 11 notes ("This control shows for …"), 0 section flashes. Phone: 24 + 11. The 1 harness miss (octaves, fbm) is the row caught under the tab bar while the sheet rises: by 0.3–0.5 s it sits at 393–445 px, on top, still flashing (3 / 3 repeats). Clip "show" lands on phone (D5 fixed) |
+| 6 | No horizontal scroll | PASS | 0 px (page, body, `#ctrlScroll`) over 72 audit combinations + 408 probes at 390 / 700 / 1024 / 1440 (peek and full) |
+| 7 | Text ≥ 11 px | PASS | 0 under 11 px over the same probes, after a run (subscripts 11 px) and with the Recipe menu open |
+| 8 | Targets ≥ 44 | PASS (notes) | Effective hit area (contiguous pixels that hit the element). All dropdowns, segmented, toggles, rail, bar, Recipe items (44 tall), E_s / ν, run, help close, show (62 × 44) and Undo (32 × 19 drawn, **44 × 44** effective) are ≥ 44. Near 44 (notes, not blockers): slider-head value 44–60 × 29 and slider (i) 44 × 26 (Matt's ~28 px decision); (i) beside a dropdown / segmented / clip 42 × 42; grid (i) 42 × 34 (stacked label) |
+| 9 | OVERLAP (kit-wave4 check, verbatim) | PASS | Every section × 6 noise types × 3 topologies, top and scrolled to bottom, at **390 peek (73 probes), 390 full (144), 700 peek (73), 700 full (144), 1440 (145)**, plus the view menu open at 390 peek, 700 peek and 1440: **0 stolen taps by another control.** The only flags are a button losing area to its own rounded host: grid dropdown 94 % (all widths, known), Recipe button 96 % (390), distance dropdown 85 % at 390 peek when only 4 px of it shows above the peek edge. Full sheet: View's centre hits View; a tap collapses the sheet to peek and the menu opens with its first toggle on top (390, 700) |
+| 10 | 0 compiles per drag; handler ≈ 0 | PASS | 6 sliders × 30 inputs: 0 links, handler median 0.2–0.3 ms (`main` 0.2). Real mouse drags (frequency, seed, isoLevel, thickness at 1440 and 390; frequency, isoLevel in timing): `drawStats.compile` +0. Noise-type change: 1 link the first time, 0 after |
+| 11 | Timing vs `main`; idle; double frames | PASS | Table below. Idle 1 s: **0 draws, 0 glyph, 0 rAF** (before and after orbit / auto-rotate); `main` 47–61 rAF/s. **0 double-scheduled rAF callbacks** over the drags, a 5 s orbit (174 / 270 rAF at 1440 / 390) and 5 s of auto-rotate |
+| 12 | Stall stress | PASS | 12 rounds each on frequency, isoLevel, seed (300–1500 ms stalls, releases outside the window): worst accent coverage **7.6 %** (rest 1–4 %), opaque share unchanged (10 %); dt 16.5–33.3 ms; 0 non-finite uniforms; widget = native after each. A "grab" class stuck once after a lost release and cleared on the next move (as before) |
+| 13 | Field view | PASS | Rail, bar, segmented, sliders (detent notches), clip radio, dropdown, run, Recipe button and menu, at rest and mid-motion at 0.2×: smooth iso-lines, no seams or jumps (`final-*-fieldview-*.png`) |
+| 14 | Reduce Motion | PASS | Squash and scale stay 1 (normal 0.82–1.22); slider bead 0.99–1.05 (D9, unchanged); drag, rail, segmented work |
+| 15 | No WebGL | PASS | Native select / ranges / buttons visible and drive the export (cellular, 0.55, solid); fallback section tabs switch; header shows Queue / Mesh / Lab; status message shown; (i) 20. No help "show" buttons (the wire doesn't mount; logged at stage 10) |
+| 16 | Recipe import | PASS | Round-trip **64 / 64** random states (10 types; widgets drive every setting, topology and flip by real mouse taps; half + flip 10, flip on → off 8, flip-then-leave sheet 9 / solid 10, plain 27), 0 warnings, E_s / ν / grid restored 64 / 64, widgets follow 64 / 64. Foreign tpms / grain / wave named and refused; untagged, array, no-meta refused; nothing changed on refusal. Rev-1 imports with its two warnings; rev 3 refused; newer major warns; unknown type refused; out-of-range / off-step clamped with 13 warnings; unknown keys ignored; bad JSON, `.txt`, non-recipe paste handled; file input, drop, paste and Undo restore exactly; paste inside E_s ignored. Real taps: Recipe → Open recipe… opens the chooser and imports (390 touch, 1440 / 1024 mouse), Undo by tap restores, Mesh opens `f13ld.mesh/?r=…` |
+| 17 | Recipe menu stays open | PASS | 12 fresh loads (390 / 430 / 700 / 1440), tapped on first availability: open 5 s on 12 / 12, 1 with the queue item changing while open |
+| 18 | `tests/gpu-parity.js` | PASS | 19 / 19 cases, file URL, quality low (96³): "PASS — the GPU preview bakes the same field the CPU exports" |
+| 19 | Parity markers; SHADE / VIEW | PASS | 5 markers once each. SHADE + VIEW md5 `3a445ed8b8ca` (118 lines) in noise (branch + `main`), tpms, grain, beam, wave, foam, bundle. `DeterministicNoise` and `noiseGLSL` byte-identical to `main` |
+| 20 | Header at 390 | PASS | 48 px, right edge 389 px |
+| 21 | Screenshots read | PASS | 31 `final-*.png`, read |
+
+### Earlier defects
+
+| # | Status |
+|---|---|
+| D1 hidden-control "show" | Fixed (11 notes, 0 section flashes, desktop + phone) |
+| D2 Recipe menu closing itself | Fixed (12 / 12; removing `#f13ldq-fallback` with the menu open keeps it open, desktop + phone) |
+| D3 targets | Fixed within Matt's decision (see item 8) |
+| D4 subscripts | Fixed (11 px) |
+| D5 phone clip "show" | Fixed |
+| R1 handle steals taps | Fixed (the handle is a 44 px box inside the sheet; OVERLAP 0 stolen; View works with the sheet full) |
+| R2 (i) covers neighbours | Fixed (grid dropdown and clip X lose nothing to an (i)) |
+| R3 view menu under the full sheet | Fixed (View collapses the sheet to peek; the menu is on top) |
+| D6–D10 | Not re-measured (code unchanged); notes |
+
+### Timing vs `main`
+
+Canvas 1000 × 400, DPR 1, swiftshader, minimum over 3 rounds of medians. **The machine sat at 100 % CPU from other users' work**, so absolute numbers are 2–3× the re-verify's and single rounds swing widely.
+
+| | `main` | `main@192` | new |
+|---|---|---|---|
+| Interactive frame | 40.5 ms (0.55×) | 21.7 | **16.7** / 26.3 / 46.4 ms at 0.4 / 0.6 / 0.85 |
+| Rest frame, one pass | 90 ms (blocks) | 108.5 | 112.5 |
+| Rest as shipped | 90 ms block | 108.5 block | **5 strips, longest 53.9 ms** (total 170) |
+| Tier switch | 134 ms | 124 | 250 ms (rounds 250–659, noisy) |
+| Idle 1 s | 0 draws, 47–57 rAF | 0 draws, 55–61 rAF | **0 draws, 0 glyph, 0 rAF** |
+| Field tick → new field | 370–1076 ms | — | **25–111 ms** (preview bake) |
+
+Interactive frames are about 2.4× cheaper than `main`, the longest blocking rest frame is about 1.7× shorter, and new fields show up about 10× sooner. The tier switch still costs more than `main` (D8: rest is 640 steps at 192³). The re-verify measured +23 % on a quiet machine; here the number is noisy. It is not a stall: the rest frame runs in strips.
+
+### Notes (not blocking)
+
+- Near-44 targets: slider-head value 29 px tall and (i) 26 px tall (Matt's decision); grid (i) 42 × 34.
+- No WebGL: no help "show" buttons (the natives and (i) work).
+- Analyze: the stiffness panel still reads "Zener A = …" while the metric card says "E max / E min". "Lime edges" label from the shared view block in a coral tool.
+- Unchanged: D6 interactive speckle, D7 curl preview scale, D8 tier switch, D9 Reduce Motion tap pop (1.05), D10 1.4 s show flash.
+- Rev-1 warning wording still for Matt (quoted above).
+
+### Screenshots (`docs/ui-audit/final-*.png`, read)
+
+`final-{desktop,phone}-{field,volume,volume-half-flip,cell,analyze}.png` (fbm; analyze after a 32³ run), `final-phone-peek.png`, `final-{desktop,phone}-recipe-menu-settled.png`, `final-{desktop,phone}-recipe-menu.png` (opened on first availability), `final-phone-viewmenu.png`, `final-{desktop,phone}-help.png`, `final-{desktop,phone}-help-note-octaves.png`, `final-{desktop,phone}-fieldview-{rest-volume,rest-recipe,mid-segmented,mid-slider,mid-sections}.png`, `final-desktop-reduce-motion.png`, `final-{desktop,phone}-nowebgl.png`.
