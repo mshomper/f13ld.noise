@@ -37,13 +37,15 @@ The noise types occupy distinct positions in the stochastic geometry landscape:
 
 Open `index.html` in a browser with WebGL2 (Chrome, Edge, Firefox, Safari 15+). One file, no build step, no dependencies.
 
+The controls sit in four sections, one at a time: **Field**, **Volume**, **Cell** and **Analyze**. On desktop a rail beside the panel switches them; on a phone the panel is a bottom sheet with a tab bar. Every (i) opens its help card, and the card's **show** button jumps to the control.
+
 **Recommended workflow:**
 
-1. Select a noise type and set axis scaling for any desired anisotropy
-2. Shape it in the 3D view — center, half-width, topology and the clip plane update instantly; field settings re-bake in a fraction of a second
-3. Use the **X / Y / Z** clip pills to look inside the structure
-4. Run **homogenization** for a quick stiffness estimate
-5. Hand the recipe on: **⬡ Mesh** for a watertight, printable 3MF, **▦ Lab** for the FFT solver, **⊕ Queue** to save it, or **Export JSON**
+1. **Field** — pick a noise type, frequency and seed, then the settings for that type
+2. **Volume** — topology, flip side, center and half-width; these update instantly, while field settings show a quick preview as you drag and the full field a moment after you let go
+3. **Cell** — axis scaling for any anisotropy; use the **X / Y / Z** clip control to look inside
+4. **Analyze** — run **homogenization** for a quick stiffness estimate (results clear when the design changes)
+5. Hand the recipe on from the **Recipe** menu in the header: **Mesh** for a watertight, printable 3MF, **Lab** for the FFT solver, **Queue** to save it, or **Export JSON**
 
 ---
 
@@ -199,18 +201,18 @@ Estimates effective elastic properties from the voxelized scalar field using the
 
 ## Mesh Export
 
-Meshing lives in [F13LD.mesh](https://mshomper.github.io/f13ld.mesh): the **⬡ Mesh** button opens the current recipe there, where it becomes a watertight 3MF (Draft / Standard / Fine, any part size, shape clipping, multibody assemblies). F13LD.mesh builds from the same noise math as the preview.
+Meshing lives in [F13LD.mesh](https://mshomper.github.io/f13ld.mesh): **Recipe → Mesh** opens the current recipe there, where it becomes a watertight 3MF (Draft / Standard / Fine, any part size, shape clipping, multibody assemblies). F13LD.mesh builds from the same noise math as the preview.
 
 ---
 
 ## Export JSON
 
-The exported JSON carries the complete parameter set, the normalization range (`norm_min` / `norm_max`) and, if homogenization has been run, the mechanical results. F13LD.mesh, F13LD.lab, F13LD.sweep and F13LD.vault read it.
+The exported JSON carries the complete parameter set, the normalization range (`norm_min` / `norm_max`) and, if homogenization has been run for the current design, the mechanical results (they are dropped once the design changes). F13LD.mesh, F13LD.lab, F13LD.sweep and F13LD.vault read it.
 
 ```json
 {
   "meta": {
-    "version": "0.12.0",
+    "version": "0.13.0",
     "tool": "noise-scaffold-explorer",
     "timestamp": "...",
     "preset": "simplex"
@@ -252,6 +254,15 @@ The exported JSON carries the complete parameter set, the normalization range (`
 
 Details and the parity checks: [`docs/NOISE_REV2.md`](docs/NOISE_REV2.md).
 
+### Importing a recipe
+
+**Recipe → Open recipe…**, dropping a `.json` file on the page, or pasting recipe JSON loads a noise recipe back into the tool. The header then says *Imported … · Undo*; Undo restores the previous design.
+
+- E_s, ν and the grid come back; homogenization results do not (run it again).
+- Revision-1 recipes import with a warning: the shape here and in new exports uses revision 2. Newer revisions are refused.
+- Values outside a slider's range are clamped, with a warning. Unknown keys are ignored.
+- A recipe from another F13LD tool is refused with that tool's name.
+
 ---
 
 ## Part of the F13LD Suite
@@ -268,7 +279,9 @@ Details and the parity checks: [`docs/NOISE_REV2.md`](docs/NOISE_REV2.md).
 
 **Fully implicit principle** — all geometry is defined as a scalar field evaluated pointwise. No mesh generation or STL intermediates exist during design. Meshing happens once, as a fabrication step, in F13LD.mesh.
 
-**3D preview (v0.12.0)** — the normalized field is baked on the GPU into a 3D texture (96³ / 144³ / 192³ for Low / Med / High, 16-bit values in an RG8 texture), a few slices per frame, then a single generic shader marches the texture. Center, half-width, topology, flip and the clip plane are uniforms — they never re-bake. Only the bake shader depends on the noise type; it compiles asynchronously and is cached. The march catches sign changes and bisects to the surface, so thin walls never slip between steps. The view drops to reduced resolution while you orbit or drag a slider. The GLSL noise is checked against the CPU library by `tests/gpu-parity.js`.
+**3D preview (v0.13.0)** — the normalized field is baked on the GPU into a 192³ 3D texture (16-bit values in an RG8 texture), a few slices per frame, then a single generic shader marches the texture. While a field slider moves, a 96³ preview bake shows the change in a fraction of a second; the full bake follows on release. Center, half-width, topology, flip and the clip plane are uniforms — they never re-bake or recompile. Only the bake shader depends on the noise type; it compiles asynchronously and is cached. The march catches sign changes and bisects to the surface, so thin walls never slip between steps. Quality is automatic: while anything moves the view renders at an adaptive reduced scale and is upscaled; about 150 ms after it stops, one full-resolution frame is drawn in strips and swapped in. Nothing draws while the view is idle, and a lost WebGL context is rebuilt without a reload. The GLSL noise is checked against the CPU library by `tests/gpu-parity.js`.
+
+**Controls** — the panel uses the [liquid-ui](https://github.com/mshomper/liquid-ui) widgets (sliders, dropdowns, segmented controls, toggles, Recipe menu), drawn in WebGL over the native inputs, which stay the source of state. Without WebGL the native controls are shown instead.
 
 **Normalization** — a 32³ scan over the preview cube sets the range that maps the raw noise to roughly [-1, 1]. The preview, the homogenization and the export (`norm_min` / `norm_max`) all use it, and F13LD.lab / F13LD.sweep recompute it the same way.
 

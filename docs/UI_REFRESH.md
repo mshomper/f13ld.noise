@@ -30,3 +30,5 @@ This tool:
 - Frequency under Field. Rename "Zener A" card to "E max / E min". Import restores E_s / ν / grid (inputs). Revision-1 recipes import with a warning.
 
 Stage 1 approved by Matt 2026-11-25 ("use your picks").
+
+| 7. Ship | 2026-11-25 | (this commit) | v0.13.0; final verify READY FOR MATT (29cb3b2); Matt approved push and merge to main | none |
