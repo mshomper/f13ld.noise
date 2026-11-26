@@ -4,7 +4,7 @@
 
 🔗 **[Launch → F13LD.noise](https://mshomper.github.io/f13ld.noise)**
 
-<img width="1226" height="968" alt="f13ld noise git image" src="https://github.com/user-attachments/assets/dcfdf569-7319-408e-bd18-15f930586381" />
+<img width="1440" height="900" alt="F13LD.noise" src="docs/screenshot.png" />
 
 A browser-based implicit field explorer for generating stochastic scaffold geometry from mathematical noise fields. Ten noise types share one design pipeline: a GPU-baked, raymarched 3D preview with an X/Y/Z clip plane, MIL-HS mechanical homogenization, and recipe handoff to F13LD.mesh (watertight 3MF), F13LD.lab (FFT homogenization) and F13LD.queue.
 
@@ -267,11 +267,7 @@ Details and the parity checks: [`docs/NOISE_REV2.md`](docs/NOISE_REV2.md).
 
 ## Part of the F13LD Suite
 
-| Tool | Field type | Topology | Directional control |
-|---|---|---|---|
-| [F13LD.tpms](https://mshomper.github.io/f13ld.tpms) | Periodic trigonometric | Sheet / strut | Crystallographic symmetry |
-| **F13LD.noise** | Isotropic stochastic | Sheet / solid | Per-axis frequency scaling |
-| **F13LD.grain**| Anisotropic stochastic | Sheet / half-solid | VMF + orthotropic |
+The full tool list, what each one does and how recipes move between them: **[f13ld.app](https://f13ld.app)**.
 
 ---
 
